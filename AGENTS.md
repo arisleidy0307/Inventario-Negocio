@@ -110,5 +110,25 @@ Cada comportamiento nuevo lleva su prueba.
   ni en los mensajes de commit. Todo valor sensible se lee de una variable de entorno (RD-10).
 - En los ejemplos usa valores ficticios evidentes (`tu-correo@gmail.com`, `tu-clave-de-exchangerate-api`).
 
+## Casos borde que siempre debes cubrir
+
+Los agregué después de auditar la Práctica 5 (`docs/bitacora-asignacion-3.md`). Cada uno salió de un defecto real
+que mis criterios no cubrían. Antes de entregar, cada operación nueva necesita una prueba para cada caso que aplique:
+
+- **Entradas vacías o incompletas (H-01).** Un campo booleano o numérico que falta en el JSON no puede leerse como
+  `false` o `0`. En los contratos, usa tipos anulables (`bool?`, `decimal?`) con `[property: Required]`; un cuerpo
+  `{}` o un nombre mal escrito debe dar `400` y no cambiar nada.
+- **Valores extremos (H-02).** Fechas `0001-01-01` y `9999-12-31`, números enormes, textos larguísimos. Nunca se
+  hace aritmética que pueda desbordar sin comprobar el límite; ninguna entrada del usuario puede producir un `500`.
+- **Reglas transversales en un solo lugar (H-03).** Si una regla vale para todos los eventos (por ejemplo, «a nadie
+  se le notifica su propia acción»), va en el servicio común, no repetida en cada evento. Cuando corrijas una regla,
+  busca dónde más se repite.
+- **Configuración que cambia con datos en curso (H-04).** Un valor de `.env` (máximos, plazos) puede cambiar con
+  registros a medio procesar. Ninguno puede quedar atascado en un estado intermedio para siempre.
+- **Peticiones simultáneas (H-05).** Una regla de unicidad («solo una pendiente») no se garantiza con un `if` antes
+  de guardar: va como restricción en la base (índice único) y el servicio convierte la violación en `409`.
+- **Toda corrección empieza con una prueba que falla** sobre el código anterior y cita el hallazgo en su nombre o en
+  un comentario. Primero el commit de la prueba y después el de la corrección.
+
 **Git:** trabaja en ramas y deja commits; **no hagas `push`, no crees etiquetas y no fusiones a `main`**. Eso
 lo hago yo después de revisar contra los criterios.
