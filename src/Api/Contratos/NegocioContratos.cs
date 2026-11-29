@@ -7,7 +7,8 @@ namespace Inventario.Api.Contratos;
 public record CrearProductoRequest(
     [Required(ErrorMessage = "El código es obligatorio.")] [StringLength(30)] string Codigo,
     [Required(ErrorMessage = "El nombre es obligatorio.")] [StringLength(150)] string Nombre,
-    [Range(0, 999999999, ErrorMessage = "El precio de costo no puede ser negativo.")] decimal PrecioCosto);
+    [property: Required(ErrorMessage = "El precio de costo es obligatorio.")]
+    [Range(0, 999999999, ErrorMessage = "El precio de costo no puede ser negativo.")] decimal? PrecioCosto);
 
 public record CrearProveedorRequest(
     [Required(ErrorMessage = "El nombre es obligatorio.")] [StringLength(150)] string Nombre,
@@ -20,7 +21,8 @@ public record CrearOrdenRequest(
 public record AgregarDetalleRequest(
     [Range(1, int.MaxValue, ErrorMessage = "El producto es obligatorio.")] int ProductoId,
     [Range(1, 1000000, ErrorMessage = "La cantidad debe ser mayor que cero.")] int Cantidad,
-    [Range(0, 999999999, ErrorMessage = "El costo unitario no puede ser negativo.")] decimal CostoUnitario);
+    [property: Required(ErrorMessage = "El costo unitario es obligatorio.")]
+    [Range(0, 999999999, ErrorMessage = "El costo unitario no puede ser negativo.")] decimal? CostoUnitario);
 
 public record CancelarOrdenRequest([StringLength(OrdenCompra.LongitudMaximaMotivo)] string? Motivo);
 
