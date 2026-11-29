@@ -26,7 +26,7 @@ public static class ConfiguracionControladores
                     var parametroCuerpo = contexto.ActionDescriptor.Parameters
                         .FirstOrDefault(p => p.BindingInfo?.BindingSource == BindingSource.Body)?.Name;
                     if (parametroCuerpo is not null &&
-                        contexto.ModelState.Any(e => e.Key != parametroCuerpo && e.Value.Errors.Count > 0))
+                        contexto.ModelState.Any(e => e.Key != parametroCuerpo && e.Value?.Errors.Count > 0))
                         contexto.ModelState.Remove(parametroCuerpo);
 
                     // Sin el mensaje interno, el error queda vacío: se le pone uno claro y en español.
