@@ -12,12 +12,23 @@ estas reglas, **detente y pregúntame**; no decidas por tu cuenta.
   - Gestión de permisos: solicitudes que un Administrador aprueba o rechaza.
   - Manejador de documentos.
   - Una **cola de correos** con un proceso enviador independiente.
+  - Motor de notificaciones y reportes con agregación (Práctica 5).
 - **Negocio**: productos, proveedores y órdenes de compra con su máquina de estados
   (Borrador → Emitida → Recibida, y Cancelada). Además, la cotización de órdenes con una API externa de tasas de cambio.
 
-La tarea que te delego es **el motor de notificaciones, completar la cola de correos y dos reportes con
-agregación**. Lo que debe cumplir está en **`docs/criterios-notificaciones-reportes.md`**: tu trabajo se acepta
-solo si cumple cada criterio de ese archivo, y yo los compruebo uno por uno.
+La tarea que te delego ahora es la **Pieza 6 del Core: el historial de auditoría** (quién cambió qué, cuándo y
+qué había antes). Lo que debe cumplir está en **`docs/criterios-auditoria.md`**: tu trabajo se acepta solo si
+cumple cada criterio de ese archivo, y yo los compruebo uno por uno. Las piezas anteriores (notificaciones, cola
+y reportes) siguen con sus criterios en `docs/criterios-notificaciones-reportes.md` y no deben romperse.
+
+Lo que espero del diseño de la auditoría:
+
+- **Va en el Core** (`src/Core/Auditoria/`) y no conoce el módulo de negocio (RD-03): recibe la entidad y su
+  identificador como datos.
+- **El registro se escribe en la misma transacción que el cambio**, en el mismo `SaveChanges` del servicio que hace
+  el cambio. No puede quedar un cambio sin su registro ni un registro de un cambio que no se guardó.
+- **El historial solo se agrega y se consulta.** Ningún endpoint, servicio ni repositorio lo edita o lo borra.
+- **Nunca guarda secretos**: ni contraseñas, ni hashes, ni sales, ni códigos o enlaces de recuperación o activación.
 
 ## Lenguaje, framework y herramientas
 
