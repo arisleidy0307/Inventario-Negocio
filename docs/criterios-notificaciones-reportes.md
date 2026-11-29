@@ -203,7 +203,51 @@ Diseño acordado para la API (los criterios se refieren a estas rutas):
 
 ---
 
-## 4. Lo que no debe romperse
+## 4. Criterios agregados en la auditoría (Asignación 3)
+
+Los agregué al auditar lo que entregó el agente. Cada uno cubre un caso que los criterios de arriba no decían y por
+el que pasó un defecto (ver `docs/bitacora-asignacion-3.md`).
+
+### CA-NOT-08: preferencias incompletas se rechazan (RF-NOT-07, RD-07) — hallazgo H-01
+
+- **Dado** que A tiene el correo activo,
+- **cuando** hace `PUT /api/notificaciones/preferencias` con `{}`, con `{"correo": null}` o con el campo mal escrito
+  (`{"correos": true}`),
+- **entonces** responde `400` con un mensaje que pide el campo `correo`, y `GET /api/notificaciones/preferencias`
+  sigue respondiendo `{ "correo": true }`.
+- Lo mismo vale para cualquier contrato con un campo booleano o de monto: si falta, `400`; nunca se toma como `false`
+  o `0` (por ejemplo, `POST /api/productos` sin `precioCosto`).
+- Y el caso correcto no se rompe: con `{"correo": true}` o `{"correo": false}` responde `200`, y un producto con
+  todos sus campos se crea con `201`. Se comprueba contra la API levantada, no solo con la prueba.
+
+### CA-NOT-09: a nadie se le notifica su propia acción (RF-NOT-01, RF-NOT-03) — hallazgo H-03
+
+- **Dado** que hay dos Administradores, X y Z,
+- **cuando** X crea una solicitud de permiso,
+- **entonces** Z recibe la notificación `SolicitudCreada` y X **no** recibe ninguna (ni en la bandeja ni por correo).
+- La regla aplica a todos los eventos, no solo a las órdenes de compra.
+
+### CA-NOT-10: dos solicitudes iguales al mismo tiempo dan una sola (RF-NOT-01, RF-GP-01) — hallazgo H-05
+
+- **Dado** que A no tiene solicitudes pendientes,
+- **cuando** envía dos veces a la vez la misma solicitud (un doble clic: dos `POST /api/solicitudes-permiso`
+  simultáneos con la misma operación),
+- **entonces** una responde `201` y la otra `409`; queda **una** solicitud `Pendiente` y cada Administrador recibe
+  **una** notificación.
+
+### CA-COL-07: cambiar el máximo de intentos no deja correos atascados (RF-NOT-10) — hallazgo H-04
+
+- **Dado** un correo `Pendiente` con 2 intentos fallidos,
+- **cuando** se baja `CORREO_MAX_INTENTOS` a 1 y el enviador procesa la cola,
+- **entonces** el correo pasa a `Fallido` con su `ultimoError` y `intentos: 2`; ningún correo queda `Pendiente` con
+  más intentos que el máximo vigente.
+
+### CA-REP-06: fechas extremas no rompen los reportes (RF-REP-05, RD-07) — hallazgo H-02
+
+- **Cuando** se consulta cualquiera de los dos reportes con `desde=0001-01-01` o `hasta=9999-12-31`,
+- **entonces** responde `200` con los datos del rango (`hasta=9999-12-31` significa «sin límite superior»), nunca `500`.
+
+## 5. Lo que no debe romperse
 
 - `dotnet test` en la raíz pasa completo, con las pruebas anteriores sin tocar y pruebas nuevas para cada
   criterio de este archivo.
