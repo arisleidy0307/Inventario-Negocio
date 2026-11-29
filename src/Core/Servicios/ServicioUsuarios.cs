@@ -46,6 +46,9 @@ public class ServicioUsuarios
             throw ExcepcionControlada.Solicitud("No puedes cambiar tu propio rol.");
 
         var usuario = await Buscar(usuarioId);
+        if (usuario.Rol == rol)
+            return; // ya tenía ese rol: no cambia nada y no hay nada que auditar
+
         var anterior = usuario.Rol;
         usuario.Rol = rol;
 
@@ -62,6 +65,9 @@ public class ServicioUsuarios
             throw ExcepcionControlada.Solicitud("No puedes desactivar tu propia cuenta.");
 
         var usuario = await Buscar(usuarioId);
+        if (usuario.Deshabilitado)
+            return; // ya estaba desactivado: sus sesiones se cerraron la primera vez
+
         var anterior = EstadoCuenta(usuario);
         usuario.Deshabilitado = true;
 
@@ -82,6 +88,9 @@ public class ServicioUsuarios
     public async Task ReactivarAsync(int actorId, int usuarioId)
     {
         var usuario = await Buscar(usuarioId);
+        if (!usuario.Deshabilitado)
+            return; // ya estaba activo: no cambia nada y no hay nada que auditar
+
         var anterior = EstadoCuenta(usuario);
         usuario.Deshabilitado = false;
 
