@@ -354,6 +354,7 @@ namespace Inventario.Datos.Migraciones
                         .HasColumnType("int");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -481,6 +482,7 @@ namespace Inventario.Datos.Migraciones
                         .HasColumnType("int");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -540,6 +542,7 @@ namespace Inventario.Datos.Migraciones
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Stock")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");

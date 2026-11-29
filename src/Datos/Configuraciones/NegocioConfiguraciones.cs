@@ -13,6 +13,9 @@ public class ProductoConfiguracion : IEntityTypeConfiguration<Producto>
         b.HasIndex(p => p.Codigo).IsUnique();
         b.Property(p => p.Nombre).HasMaxLength(150).IsRequired();
         b.Property(p => p.PrecioCosto).HasPrecision(18, 2);
+        // H-08: al guardar se comprueba que el stock siga siendo el que se leyó; si otra recepción lo cambió
+        // mientras tanto, se rechaza en lugar de pisarlo.
+        b.Property(p => p.Stock).IsConcurrencyToken();
     }
 }
 
@@ -32,7 +35,8 @@ public class OrdenCompraConfiguracion : IEntityTypeConfiguration<OrdenCompra>
     public void Configure(EntityTypeBuilder<OrdenCompra> b)
     {
         b.ToTable("OrdenesCompra");
-        b.Property(o => o.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
+        // H-08: la transición se guarda solo si la orden sigue en el estado que se validó.
+        b.Property(o => o.Estado).HasConversion<string>().HasMaxLength(20).IsRequired().IsConcurrencyToken();
         b.Property(o => o.MotivoCancelacion).HasMaxLength(OrdenCompra.LongitudMaximaMotivo);
         b.Ignore(o => o.Total);
         b.HasOne(o => o.Proveedor).WithMany().HasForeignKey(o => o.ProveedorId).OnDelete(DeleteBehavior.Restrict);

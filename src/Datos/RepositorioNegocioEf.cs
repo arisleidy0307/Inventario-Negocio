@@ -54,6 +54,12 @@ public class RepositorioNegocioEf : IRepositorioNegocio
         {
             await _db.SaveChangesAsync();
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // H-08: otra petición cambió la orden o el stock después de que esta los leyera.
+            throw ExcepcionControlada.Conflicto(
+                "Otra operación cambió esta orden o el stock del producto al mismo tiempo. Consulta su estado y vuelve a intentarlo.");
+        }
         catch (DbUpdateException) when (HayProductoNuevo())
         {
             // H-07: otra petición guardó un producto con el mismo código un instante antes y la base rechazó este

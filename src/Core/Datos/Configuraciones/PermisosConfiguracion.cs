@@ -14,7 +14,8 @@ public class SolicitudPermisoConfiguracion : IEntityTypeConfiguration<SolicitudP
         b.Property(s => s.Operacion).HasMaxLength(100).IsRequired();
         b.Property(s => s.Justificacion).HasMaxLength(SolicitudPermiso.LongitudMaximaTexto);
         b.Property(s => s.MotivoRechazo).HasMaxLength(SolicitudPermiso.LongitudMaximaTexto);
-        b.Property(s => s.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
+        // H-08: la resolución se guarda solo si la solicitud sigue en el estado que se validó.
+        b.Property(s => s.Estado).HasConversion<string>().HasMaxLength(20).IsRequired().IsConcurrencyToken();
         b.HasIndex(s => s.Estado);
         // H-05: una sola solicitud Pendiente por usuario y operación, garantizado por la base. La comprobación del
         // servicio no basta cuando llegan dos peticiones al mismo tiempo.
