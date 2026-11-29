@@ -1,3 +1,4 @@
+using Inventario.Core.Auditoria;
 using Inventario.Core.Comun;
 using Inventario.Core.Datos;
 using Inventario.Core.Documentos;
@@ -18,6 +19,9 @@ public static class ConfiguracionCore
         services.AddSingleton<HasherContrasena>();
         services.AddSingleton<GeneradorTokens>();
         services.AddScoped<ColaCorreos>();
+        // Historial de auditoría (Pieza 6): se escribe en el mismo SaveChanges del cambio que lo origina
+        services.AddScoped<IAuditoria, AuditoriaEf>();
+        services.AddScoped<ServicioAuditoria>();
         services.AddScoped<ServicioConsultaCorreos>();
         services.AddScoped<ServicioReportesCore>();
         services.AddScoped<ServicioRegistro>();
@@ -36,7 +40,8 @@ public static class ConfiguracionCore
         services.AddScoped<IRepositorioDocumentos, RepositorioDocumentosEf>();
         services.AddScoped(sp => new ServicioDocumentos(
             sp.GetRequiredService<IRepositorioDocumentos>(), sp.GetRequiredService<IAlmacenArchivos>(),
-            sp.GetRequiredService<IReloj>(), opciones.DocumentosMaxMb * 1024L * 1024L));
+            sp.GetRequiredService<IReloj>(), opciones.DocumentosMaxMb * 1024L * 1024L,
+            sp.GetRequiredService<IAuditoria>()));
         return services;
     }
 }

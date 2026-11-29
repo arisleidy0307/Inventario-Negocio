@@ -1,3 +1,4 @@
+using Inventario.Core.Auditoria;
 using Inventario.Core.Comun;
 using Inventario.Core.Dominio;
 
@@ -13,13 +14,17 @@ public class ServicioDocumentos
     private readonly IAlmacenArchivos _almacen;
     private readonly IReloj _reloj;
     private readonly long _tamanoMaximo;
+    private readonly IAuditoria? _auditoria;
 
-    public ServicioDocumentos(IRepositorioDocumentos repo, IAlmacenArchivos almacen, IReloj reloj, long tamanoMaximoBytes)
+    /// <param name="auditoria">Historial de auditoría (RF-AUD-03). La API siempre lo pasa; las pruebas de las reglas pueden omitirlo.</param>
+    public ServicioDocumentos(IRepositorioDocumentos repo, IAlmacenArchivos almacen, IReloj reloj, long tamanoMaximoBytes,
+        IAuditoria? auditoria = null)
     {
         _repo = repo;
         _almacen = almacen;
         _reloj = reloj;
         _tamanoMaximo = tamanoMaximoBytes;
+        _auditoria = auditoria;
     }
 
     /// <summary>RF-DOC-01: guarda el archivo y registra nombre, tipo, tamaño, fecha y quién lo subió.</summary>
@@ -54,6 +59,12 @@ public class ServicioDocumentos
 
         await _almacen.GuardarAsync(documento.NombreAlmacenado, contenido);
         _repo.Agregar(documento);
+
+        // RF-AUD-03 (RF-DOC-06): el Id del documento se conoce al guardar; el registro va en la misma transacción
+        _auditoria?.Registrar(actorId, AccionesAuditoria.SubirDocumento, EntidadesAuditadas.Documento, () => documento.Id,
+            new { existe = false },
+            new { existe = true, nombre = documento.NombreOriginal, tipo = documento.TipoContenido,
+                tamanoBytes = documento.TamanoBytes, eliminado = false });
         await _repo.GuardarAsync();
         return documento;
     }
@@ -80,6 +91,11 @@ public class ServicioDocumentos
     {
         var documento = await BuscarPermitidoAsync(id, actorId, rolActor, "eliminar");
         documento.MarcarEliminado(actorId, _reloj.UtcNow);
+
+        // RF-AUD-03 (RF-DOC-06)
+        _auditoria?.Registrar(actorId, AccionesAuditoria.EliminarDocumento, EntidadesAuditadas.Documento, documento.Id,
+            new { nombre = documento.NombreOriginal, eliminado = false },
+            new { nombre = documento.NombreOriginal, eliminado = true });
         await _repo.GuardarAsync();
         return documento;
     }

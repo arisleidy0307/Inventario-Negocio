@@ -1,3 +1,4 @@
+using Inventario.Core.Auditoria;
 using Inventario.Core.Comun;
 using Inventario.Core.Dominio;
 using Inventario.Core.Notificaciones;
@@ -11,13 +12,17 @@ public class ServicioPermisos
     private readonly IRepositorioPermisos _repositorio;
     private readonly IReloj _reloj;
     private readonly INotificador? _notificador;
+    private readonly IAuditoria? _auditoria;
 
     /// <param name="notificador">Motor de notificaciones (RF-NOT-01, 02). Opcional: sin él no se notifica.</param>
-    public ServicioPermisos(IRepositorioPermisos repositorio, IReloj reloj, INotificador? notificador = null)
+    /// <param name="auditoria">Historial de auditoría (RF-AUD-02). La API siempre lo pasa; las pruebas de las reglas pueden omitirlo.</param>
+    public ServicioPermisos(IRepositorioPermisos repositorio, IReloj reloj, INotificador? notificador = null,
+        IAuditoria? auditoria = null)
     {
         _repositorio = repositorio;
         _reloj = reloj;
         _notificador = notificador;
+        _auditoria = auditoria;
     }
 
     /// <summary>RF-GP-01: la solicitud nace en estado Pendiente.</summary>
@@ -92,6 +97,7 @@ public class ServicioPermisos
         ImpedirResolverPropia(solicitud, administradorId);   // RF-GP-07
 
         var ahora = _reloj.UtcNow;
+        var anterior = new { estado = solicitud.Estado.ToString(), solicitud.Operacion, solicitud.SolicitanteId };
         solicitud.Aprobar(administradorId, ahora);           // RF-GP-06: Pendiente → Aprobada o rechazo
 
         if (!await _repositorio.TienePermisoAsync(solicitud.SolicitanteId, solicitud.Operacion))
@@ -106,6 +112,10 @@ public class ServicioPermisos
         }
         solicitud.Aplicar(ahora);                            // Aprobada → Aplicada
 
+        // RF-AUD-02: se guarda con la aprobación, en la misma transacción
+        _auditoria?.Registrar(administradorId, AccionesAuditoria.AprobarSolicitud, EntidadesAuditadas.SolicitudPermiso,
+            solicitud.Id, anterior,
+            new { estado = solicitud.Estado.ToString(), solicitud.Operacion, solicitud.SolicitanteId, permisoOtorgado = true });
         await _repositorio.GuardarAsync();
 
         // RF-NOT-02: avisa al solicitante que fue aprobada.
@@ -122,7 +132,13 @@ public class ServicioPermisos
         var solicitud = await BuscarAsync(solicitudId);
         ImpedirResolverPropia(solicitud, administradorId);   // RF-GP-07
 
+        var anterior = new { estado = solicitud.Estado.ToString(), solicitud.Operacion, solicitud.SolicitanteId };
         solicitud.Rechazar(administradorId, motivo, _reloj.UtcNow);
+
+        // RF-AUD-02: se guarda con el rechazo, en la misma transacción
+        _auditoria?.Registrar(administradorId, AccionesAuditoria.RechazarSolicitud, EntidadesAuditadas.SolicitudPermiso,
+            solicitud.Id, anterior,
+            new { estado = solicitud.Estado.ToString(), solicitud.Operacion, solicitud.SolicitanteId, motivo = solicitud.MotivoRechazo });
         await _repositorio.GuardarAsync();
 
         // RF-NOT-02: avisa al solicitante que fue rechazada, con el motivo.

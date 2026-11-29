@@ -48,7 +48,7 @@ public class UsuariosController : ControllerBase
     [RequiereOperacion(Operaciones.Reactivar)]
     public async Task<IActionResult> Reactivar(int id)
     {
-        await _usuarios.ReactivarAsync(id);
+        await _usuarios.ReactivarAsync(User.UsuarioId(), id);
         return Ok(new MensajeResponse("Usuario reactivado."));
     }
 
@@ -57,7 +57,7 @@ public class UsuariosController : ControllerBase
     [RequiereOperacion(Operaciones.ForzarRestablecimiento)]
     public async Task<IActionResult> ForzarRestablecimiento(int id)
     {
-        await _contrasenas.ForzarRestablecimientoAsync(id);
+        await _contrasenas.ForzarRestablecimientoAsync(User.UsuarioId(), id);
         return Ok(new MensajeResponse("Contraseña restablecida. El usuario recibirá un código por correo para definir una nueva."));
     }
 }

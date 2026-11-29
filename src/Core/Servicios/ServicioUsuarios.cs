@@ -1,3 +1,4 @@
+using Inventario.Core.Auditoria;
 using Inventario.Core.Comun;
 using Inventario.Core.Datos;
 using Inventario.Core.Dominio;
@@ -16,12 +17,14 @@ public class ServicioUsuarios
     private readonly CoreDbContext _db;
     private readonly HasherContrasena _hasher;
     private readonly IReloj _reloj;
+    private readonly IAuditoria _auditoria;
 
-    public ServicioUsuarios(CoreDbContext db, HasherContrasena hasher, IReloj reloj)
+    public ServicioUsuarios(CoreDbContext db, HasherContrasena hasher, IReloj reloj, IAuditoria auditoria)
     {
         _db = db;
         _hasher = hasher;
         _reloj = reloj;
+        _auditoria = auditoria;
     }
 
     public async Task<IReadOnlyList<UsuarioResumen>> ListarAsync()
@@ -43,7 +46,12 @@ public class ServicioUsuarios
             throw ExcepcionControlada.Solicitud("No puedes cambiar tu propio rol.");
 
         var usuario = await Buscar(usuarioId);
+        var anterior = usuario.Rol;
         usuario.Rol = rol;
+
+        // RF-AUD-04
+        _auditoria.Registrar(actorId, AccionesAuditoria.CambiarRol, EntidadesAuditadas.Usuario, usuario.Id,
+            new { rol = anterior.ToString() }, new { rol = usuario.Rol.ToString() });
         await _db.SaveChangesAsync();
     }
 
@@ -54,6 +62,7 @@ public class ServicioUsuarios
             throw ExcepcionControlada.Solicitud("No puedes desactivar tu propia cuenta.");
 
         var usuario = await Buscar(usuarioId);
+        var anterior = EstadoCuenta(usuario);
         usuario.Deshabilitado = true;
 
         var ahora = _reloj.UtcNow;
@@ -63,15 +72,27 @@ public class ServicioUsuarios
             s.Revocada = true;
             s.FechaRevocacion = ahora;
         }
+
+        // RF-AUD-04
+        _auditoria.Registrar(actorId, AccionesAuditoria.Desactivar, EntidadesAuditadas.Usuario, usuario.Id,
+            new { estado = anterior }, new { estado = EstadoCuenta(usuario), sesionesCerradas = sesiones.Count });
         await _db.SaveChangesAsync();
     }
 
-    public async Task ReactivarAsync(int usuarioId)
+    public async Task ReactivarAsync(int actorId, int usuarioId)
     {
         var usuario = await Buscar(usuarioId);
+        var anterior = EstadoCuenta(usuario);
         usuario.Deshabilitado = false;
+
+        // RF-AUD-04
+        _auditoria.Registrar(actorId, AccionesAuditoria.Reactivar, EntidadesAuditadas.Usuario, usuario.Id,
+            new { estado = anterior }, new { estado = EstadoCuenta(usuario) });
         await _db.SaveChangesAsync();
     }
+
+    /// <summary>Lo que cambia al desactivar o reactivar: si la cuenta puede usarse.</summary>
+    private static string EstadoCuenta(Usuario u) => u.Deshabilitado ? "Desactivado" : "Activo";
 
     /// <summary>
     /// Crea el primer Administrador al arrancar a partir de ADMIN_EMAIL y ADMIN_PASSWORD.

@@ -44,6 +44,9 @@ public static class Operaciones
     // Cola de correos
     public const string ListarCorreos = "Correos.Listar";
 
+    // Historial de auditoría (Pieza 6): solo se consulta; no existe operación para editarlo ni borrarlo (RF-AUD-06)
+    public const string ConsultarAuditoria = "Auditoria.Consultar";
+
     // Reportes con agregación (pieza 5)
     public const string ReporteSolicitudesPermiso = "Reportes.SolicitudesPermiso";
     public const string ReporteComprasPorProveedor = "Reportes.ComprasPorProveedor";
@@ -131,6 +134,9 @@ public static class PoliticasAcceso
 
         // Cola de correos (RF-NOT-11): solo el Administrador la consulta
         [Operaciones.ListarCorreos] = Administrador,
+
+        // Historial de auditoría (RF-AUD-07): solo el Administrador lo consulta; no es otorgable
+        [Operaciones.ConsultarAuditoria] = Administrador,
 
         // Reportes (RF-REP-04): con sesión; el servicio limita a un Estándar a sus propios datos
         [Operaciones.ReporteSolicitudesPermiso]  = Exigencia.Autenticado,
