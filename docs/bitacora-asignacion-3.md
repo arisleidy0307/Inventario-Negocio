@@ -40,7 +40,8 @@ corrección, con la que pasa.
 > criterios las reglas que faltaban. Deja H-06 documentado sin corregir.»
 
 Revisé cada corrección: corrí su prueba en el commit de la prueba (falla) y en el de la corrección (pasa), corrí la
-suite completa y volví a provocar el caso contra la API levantada.
+suite completa y volví a provocar el caso contra la API levantada. Ese último paso fue el que mostró que la primera
+corrección de H-01 rompía la API (ver H-01).
 
 ---
 
@@ -63,13 +64,32 @@ suite completa y volví a provocar el caso contra la API levantada.
 - **Por qué pasó:** **criterio ausente**. CA-NOT-07 solo decía qué pasa con `true` y con `false`, nunca con un cuerpo
   vacío o incompleto. El agente hizo justo lo que pedía el criterio y yo lo acepté con las dos pruebas felices.
 - **Corrección:** el agente, con la instrucción de arriba. Los campos pasan a `bool?` / `decimal?` con
-  `[property: Required]`, así que si faltan responde `400` y no cambia nada.
-  - Prueba: `a6d298f` (`tests/Core.Tests/Auditoria/H01PreferenciasTests.cs`), que falla en 5 casos sobre
-    `practica-5`.
-  - Corrección: `8f56d8c`.
+  `[Required]`, así que si faltan responde `400` y no cambia nada. Llevó dos rondas:
+  - Primera ronda: prueba `a6d298f` (`tests/Core.Tests/Auditoria/H01PreferenciasTests.cs`), que falla en 5 casos
+    sobre `practica-5`, y corrección `8f56d8c`, que puso `[property: Required]` en los records.
+  - **Lo que encontré al verificar:** la prueba pasaba, pero al volver a provocar el caso contra la API levantada,
+    los tres endpoints respondían `500`, incluso con `{"correo":true}`. ASP.NET Core lanza una excepción si un
+    record posicional tiene atributos de validación en sus propiedades. La prueba no lo vio porque validaba con
+    `Validator` de DataAnnotations y no con el validador que usa la API.
+
+    ```
+    PUT /api/notificaciones/preferencias  {"correo":true}     → 500
+    PUT /api/notificaciones/preferencias  {}                  → 500
+    POST /api/productos  {"codigo":"P-SIN","nombre":"..."}    → 500
+    ```
+
+    Le di al agente esta instrucción: «La corrección de H-01 rompe los tres endpoints con un 500. Escribe primero
+    una prueba que valide los contratos con el validador de modelos de MVC, igual que la API, y que falle ahora;
+    después corrige los contratos sin tocar las rutas ni las respuestas».
+  - Segunda ronda: prueba `1f5f207` (`tests/Core.Tests/Auditoria/H01ValidacionMvcTests.cs`), que falla en sus
+    6 casos con `InvalidOperationException: Record type ... has validation metadata defined on property`, y
+    corrección `79bfc71`: los tres contratos pasan de record a clase con propiedades `init`, con los mismos
+    nombres y mensajes.
 - **Qué cambio:**
   - En `AGENTS.md`, sección «Casos borde que siempre debes cubrir»: entradas vacías o incompletas, con tipos
-    anulables y `Required`.
+    anulables y `[Required]` en una clase, y la prueba con el validador de MVC.
+  - En `AGENTS.md`, una corrección no se da por buena solo porque su prueba pasa: hay que volver a provocar el caso
+    contra la API levantada.
   - En los criterios, el nuevo **CA-NOT-08**.
 
 ## H-02: `hasta=9999-12-31` hace que los reportes respondan `500` (media)
@@ -228,7 +248,9 @@ Para cada uno, la prueba falla en el commit de la prueba y pasa en el de la corr
 
 ```powershell
 git checkout a6d298f; dotnet test --filter "Hallazgo=H-01"   # falla
-git checkout 8f56d8c; dotnet test --filter "Hallazgo=H-01"   # pasa
+git checkout 8f56d8c; dotnet test --filter "Hallazgo=H-01"   # pasa la primera ronda
+git checkout 1f5f207; dotnet test --filter "Hallazgo=H-01"   # falla (el 500 que vi en la API)
+git checkout 79bfc71; dotnet test --filter "Hallazgo=H-01"   # pasa
 # igual con H-02 (bb2149b / 3207a02), H-03 (d2d22c5 / 4fd4d30),
 # H-04 (59b8f46 / b6721db) y H-05 (f80cd7e / 178d25c)
 git checkout asignacion-3; dotnet test                       # toda la suite pasa

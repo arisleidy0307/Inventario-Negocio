@@ -217,6 +217,8 @@ el que pasó un defecto (ver `docs/bitacora-asignacion-3.md`).
   sigue respondiendo `{ "correo": true }`.
 - Lo mismo vale para cualquier contrato con un campo booleano o de monto: si falta, `400`; nunca se toma como `false`
   o `0` (por ejemplo, `POST /api/productos` sin `precioCosto`).
+- Y el caso correcto no se rompe: con `{"correo": true}` o `{"correo": false}` responde `200`, y un producto con
+  todos sus campos se crea con `201`. Se comprueba contra la API levantada, no solo con la prueba.
 
 ### CA-NOT-09: a nadie se le notifica su propia acción (RF-NOT-01, RF-NOT-03) — hallazgo H-03
 

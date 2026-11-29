@@ -716,7 +716,7 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `asignacion-3`: `total: 209; failed: 0` (en `practica-5` eran 195, en `practica-4` 155 y en
+Resultado esperado en `asignacion-3`: `total: 215; failed: 0` (en `practica-5` eran 195, en `practica-4` 155 y en
 `practica-3` 119). No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
