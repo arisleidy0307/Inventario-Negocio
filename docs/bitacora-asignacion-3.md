@@ -264,6 +264,7 @@ También repasé los frentes de la revisión acumulada que tocan estos cambios:
 
 - registro con activación por la cola;
 - inicio y cierre de sesión (el token da `401` después del cierre);
+- recuperación de contraseña con el código del correo (`200`; la contraseña anterior da `401` y el código no se puede reusar);
 - `403` a un Estándar en una operación de Administrador;
 - aprobar una solicitud (`200`), aprobarla o rechazarla otra vez (`409`) y rechazar otra con motivo (`200`);
 - la transición prohibida de las órdenes (recibir en `Borrador` da `409`);
