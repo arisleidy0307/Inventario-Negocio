@@ -36,6 +36,13 @@ public class ProcesadorCola
 
     public async Task<ResultadoProcesamiento> ProcesarAsync(int maximo = 50)
     {
+        // H-04: si el máximo bajó, un correo que ya lo alcanzó queda Fallido en lugar de quedarse Pendiente para siempre.
+        var agotados = await _db.CorreosEnCola
+            .Where(c => c.Estado == EstadoCorreo.Pendiente && c.Intentos >= _maxIntentos)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Estado, EstadoCorreo.Fallido));
+        if (agotados > 0)
+            Console.WriteLine($"  [fallido] {agotados} correo(s) pendientes ya tenían {_maxIntentos} intento(s) o más.");
+
         var ids = await _db.CorreosEnCola
             .Where(c => c.Estado == EstadoCorreo.Pendiente && c.Intentos < _maxIntentos)
             .OrderBy(c => c.Id)
@@ -43,7 +50,7 @@ public class ProcesadorCola
             .Take(maximo)
             .ToListAsync();
 
-        int enviados = 0, reintentaran = 0, fallidos = 0;
+        int enviados = 0, reintentaran = 0, fallidos = agotados;
         foreach (var id in ids)
         {
             var ahora = _reloj.UtcNow;
