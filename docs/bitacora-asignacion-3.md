@@ -31,9 +31,9 @@ ronda con su propia prueba.
 | H-03 | Baja | El Administrador recibe la notificación de su propia solicitud | RF-NOT-01 | Corregido |
 | H-04 | Media | Al bajar `CORREO_MAX_INTENTOS`, un correo queda `Pendiente` para siempre | RF-NOT-10, RF-NOT-11 | Corregido |
 | H-05 | Media | Dos solicitudes iguales al mismo tiempo quedan duplicadas y avisan dos veces | RF-NOT-01, RF-GP-01 | Corregido |
-| H-06 | Baja | Un JSON con un tipo inválido devuelve el nombre interno de una clase | RD-08 | Sin corregir en `asignacion-3`; corregido después (ver abajo) |
-| H-07 | Media | Dos productos con el mismo código al mismo tiempo terminan en `500` | RD-07 | Corregido después de la entrega |
-| H-08 | Alta | Dos transiciones simultáneas pasan la máquina de estados: stock y permisos inconsistentes | RF-NEG-04, RF-GP-06 | Corregido después de la entrega |
+| H-06 | Baja | Un JSON con un tipo inválido devuelve el nombre interno de una clase | RD-08 | Corregido en la revisión final (ver abajo) |
+| H-07 | Media | Dos productos con el mismo código al mismo tiempo terminan en `500` | RD-07 | Corregido en la revisión final |
+| H-08 | Alta | Dos transiciones simultáneas pasan la máquina de estados: stock y permisos inconsistentes | RF-NEG-04, RF-GP-06 | Corregido en la revisión final |
 
 **La instrucción de corrección que le di al agente** (después de que me mostró los hallazgos con su evidencia):
 
@@ -221,7 +221,7 @@ corrección de H-01 rompía la API (ver H-01).
   ```
 
   No hay traza, ni ruta de archivos, ni consulta, pero sí el nombre interno del tipo y la ruta dentro del JSON. Con
-  H-01 ya corregido, en `asignacion-3` sigue pasando con otro tipo interno:
+  H-01 ya corregido, sigue pasando con otro tipo interno:
 
   ```
   PUT /api/notificaciones/preferencias {"correo":"hola"}
@@ -230,11 +230,11 @@ corrección de H-01 rompía la API (ver H-01).
   ```
 - **Por qué pasó:** es el comportamiento por defecto de ASP.NET Core con JSON mal formado y afecta a **todos** los
   endpoints desde la Práctica 1, no solo a lo delegado. Mi revisión de RD-08 solo miraba los errores `500`.
-- **Por qué no lo corregí en la entrega:**
+- **Por qué no lo corregí en la primera ronda:**
   - Es de gravedad baja: no expone datos ni la estructura del servidor.
   - Pensé que probarlo bien necesitaba un servidor de prueba, y con él un paquete nuevo que `AGENTS.md` no permite
     sin aprobarlo.
-- **Corrección (después de `asignacion-3`):** el agente. Me equivoqué en lo del paquete: la prueba puede leer el
+- **Corrección (en la revisión final):** el agente. Me equivoqué en lo del paquete: la prueba puede leer el
   cuerpo con el mismo lector JSON de la API y armar el `400` con la misma fábrica de MVC, sin levantar nada.
   - Primero un commit sin cambio de comportamiento, `9db6844`: la configuración de los controladores pasa a
     `ConfiguracionControladores.AgregarControladores()`, que usan la API y las pruebas.
@@ -280,6 +280,11 @@ los datos de la auditoría) y repetí cada caso:
 | H-04 | Con el enviador detenido, un correo nuevo (#11): dos pasadas con `SMTP_HOST=smtp.invalido.local` y una tercera con `CORREO_MAX_INTENTOS=1` | Intentos 1 y 2 de 3; la tercera pasada muestra `[fallido] 1 correo(s) pendientes ya tenían 1 intento(s) o más.` y `GET /api/correos` da #11 `Fallido`, 2 intentos, «Failure sending mail.» |
 | H-05 | Las duplicadas que ya había (#2 y #3), al aplicar la migración | #2 sigue `Pendiente`; #3 `Rechazada` con «Solicitud duplicada: se creó al mismo tiempo que otra igual.» |
 | H-05 | Un Estándar nuevo envía 4 veces a la vez la misma solicitud | `[201, 409, 409, 409]`, una sola pendiente y el Administrador recibe una sola notificación |
+| H-06 | `PUT /api/notificaciones/preferencias` con `{"correo":"hola"}` | `400` con `"$.correo": ["El valor no tiene el tipo esperado para este campo."]` y nada más |
+| H-07 | 4 `POST /api/productos` con el mismo código a la vez | `[409, 201, 409, 409]` |
+| H-08 | 4 `recibir` de la misma orden a la vez | Una `200` y tres `409` («Otra operación cambió esta orden...»), 1 movimiento, stock 5 |
+| H-08 | Dos órdenes del mismo producto (3 y 2 unidades) recibidas a la vez, y reintento de la rechazada | `[409, 200]`; con el reintento, el stock pasa de 5 a 10 |
+| H-08 | Aprobar y rechazar a la vez la misma solicitud | Rechazar `200` y aprobar `409` («Otro Administrador resolvió esta solicitud...»); queda `Rechazada` y sin permiso |
 
 También repasé los frentes de la revisión acumulada que tocan estos cambios:
 
@@ -291,16 +296,16 @@ También repasé los frentes de la revisión acumulada que tocan estos cambios:
 - la transición prohibida de las órdenes (recibir en `Borrador` da `409`);
 - un documento subido antes de `docker compose down` (sin `-v`) se descarga igual después de `up`.
 
-## Revisión después de la entrega
+## Revisión final antes de entregar
 
-Después de etiquetar `asignacion-3` revisé todo el proyecto otra vez, no solo lo delegado en la Práctica 5, buscando
+Con H-01 a H-05 ya fusionados (`6c95202`), y antes de entregar, revisé todo el proyecto otra vez, no solo lo delegado en la Práctica 5, buscando
 la misma clase de defectos que salieron en la auditoría. Le pedí al agente:
 
 > «Revisa todo el proyecto con las reglas nuevas de `AGENTS.md`, sobre todo la de peticiones simultáneas: busca dónde
 > más se comprueba algo con un `if` antes de guardar. Para cada defecto, primero una prueba que falle y la evidencia
 > contra la API levantada; luego la corrección. Corrige también H-06 y lo que esté desactualizado en el README.»
 
-Las dos salidas de abajo las obtuve contra la API de `asignacion-3`, antes de corregir.
+Las dos salidas de abajo las obtuve contra la API en `6c95202`, antes de corregir.
 
 ### H-07: dos productos con el mismo código al mismo tiempo terminan en `500` (media)
 
@@ -370,9 +375,7 @@ git checkout 1f5f207; dotnet test --filter "Hallazgo=H-01"   # falla (el 500 que
 git checkout 79bfc71; dotnet test --filter "Hallazgo=H-01"   # pasa
 # igual con H-02 (bb2149b / 3207a02), H-03 (d2d22c5 / 4fd4d30),
 # H-04 (59b8f46 / b6721db) y H-05 (f80cd7e / 178d25c)
-git checkout asignacion-3; dotnet test                       # toda la suite pasa
-
-# Después de la entrega: H-06 (8a0b9ce / 6eb97d0 y e698f3d / c7f94ed),
+# Revisión final: H-06 (8a0b9ce / 6eb97d0 y e698f3d / c7f94ed),
 # H-07 (c61780d / 26e178e) y H-08 (391feb3 / 625587b)
-git checkout main; dotnet test                               # toda la suite pasa
+git checkout asignacion-3; dotnet test                       # toda la suite pasa
 ```

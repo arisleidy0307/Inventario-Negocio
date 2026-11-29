@@ -718,7 +718,7 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `main`: `total: 225; failed: 0` (en `asignacion-3` eran 215, en `practica-5` 195, en
+Resultado esperado en `asignacion-3`: `total: 225; failed: 0` (en `practica-5` eran 195, en
 `practica-4` 155 y en `practica-3` 119). No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
@@ -963,7 +963,7 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 | 25 | `docs/practica-5` | Secciones Notificaciones y Reportes |
 | 26 | `fix/hallazgos-asignacion-3` | Auditoría: por cada hallazgo, un commit con la prueba que lo reproduce y otro con la corrección (H-01 a H-05) |
 | 27 | `docs/asignacion-3` | Bitácora de la auditoría y casos borde nuevos en `AGENTS.md` y en los criterios |
-| 28 | `fix/revision-final` | Revisión después de la entrega: H-06 (mensajes JSON), H-07 (producto duplicado simultáneo), H-08 (transiciones simultáneas) y documentación al día |
+| 28 | `fix/revision-final` | Revisión final de la Asignación 3: H-06 (mensajes JSON), H-07 (producto duplicado simultáneo), H-08 (transiciones simultáneas) y documentación al día |
 
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con
