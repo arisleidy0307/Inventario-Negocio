@@ -21,6 +21,7 @@ public static class ConfiguracionCore
         services.AddScoped<ColaCorreos>();
         // Historial de auditoría (Pieza 6): se escribe en el mismo SaveChanges del cambio que lo origina
         services.AddScoped<IAuditoria, AuditoriaEf>();
+        services.AddScoped<ServicioAuditoria>();
         services.AddScoped<ServicioConsultaCorreos>();
         services.AddScoped<ServicioReportesCore>();
         services.AddScoped<ServicioRegistro>();
