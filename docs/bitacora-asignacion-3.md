@@ -19,7 +19,8 @@ Levanté el proyecto con `docker compose up --build` sobre una base vacía y pro
 
 Le pedí al agente que, antes de corregir nada, escribiera una prueba que reprodujera cada hallazgo. Por eso cada
 hallazgo tiene **dos commits**: primero la prueba, que falla sobre el código de `practica-5`, y después la
-corrección, con la que pasa.
+corrección, con la que pasa. H-01 tiene cuatro, porque su primera corrección rompió la API y necesitó una segunda
+ronda con su propia prueba.
 
 ## Resumen
 
@@ -241,6 +242,33 @@ corrección de H-01 rompía la API (ver H-01).
 | Destinatario inválido | La API valida el correo al registrar, así que no se puede encolar uno inválido. En SMTP, `MailMessage` falla al construirse | Cuenta como fallo de envío: 3 intentos y `Fallido`, con su error |
 | Ningún Administrador activo | Lectura de `NotificarAdministradoresAsync` | La solicitud se crea y no se notifica a nadie; no incumple RF-NOT-01 («nadie más la recibe») |
 | RD-02, RD-03, RD-10, RD-11 | Lectura de los controladores, las referencias entre proyectos, el historial y las fechas | Controladores delgados; Core no referencia Negocio; sin credenciales; fechas en UTC con `IReloj` y la conversión a UTC−4 solo en los reportes, como está declarado |
+
+## Verificación contra la API corregida
+
+Después de las correcciones volví a levantar el proyecto con `docker compose up --build` sobre la misma base (con
+los datos de la auditoría) y repetí cada caso:
+
+| Hallazgo | Qué ejecuté | Resultado |
+|---|---|---|
+| H-01 | `PUT /api/notificaciones/preferencias` con `{}` y con `{"correos":true}` | `400` con «Indica «correo»: true para recibir...»; `GET` sigue en `{"correo":true}` |
+| H-01 | El mismo `PUT` con `{"correo":false}` y con `{"correo":true}` | `200` |
+| H-01 | `POST /api/productos` sin `precioCosto`; detalle sin `costoUnitario` | `400` «El precio de costo es obligatorio.»; `400` |
+| H-01 | Producto y detalle con todos sus campos | `201`; `200` |
+| H-02 | Los dos reportes con `hasta=9999-12-31` | `200` y `200` |
+| H-03 | Con un segundo Administrador, el primero crea una solicitud (#8) | `201`; quien la crea recibe 0 notificaciones y el otro Administrador, una («Nueva solicitud de permiso #8») |
+| H-04 | Con el enviador detenido, un correo nuevo (#11): dos pasadas con `SMTP_HOST=smtp.invalido.local` y una tercera con `CORREO_MAX_INTENTOS=1` | Intentos 1 y 2 de 3; la tercera pasada muestra `[fallido] 1 correo(s) pendientes ya tenían 1 intento(s) o más.` y `GET /api/correos` da #11 `Fallido`, 2 intentos, «Failure sending mail.» |
+| H-05 | Las duplicadas que ya había (#2 y #3), al aplicar la migración | #2 sigue `Pendiente`; #3 `Rechazada` con «Solicitud duplicada: se creó al mismo tiempo que otra igual.» |
+| H-05 | Un Estándar nuevo envía 4 veces a la vez la misma solicitud | `[201, 409, 409, 409]`, una sola pendiente y el Administrador recibe una sola notificación |
+
+También repasé los frentes de la revisión acumulada que tocan estos cambios:
+
+- registro con activación por la cola;
+- inicio y cierre de sesión (el token da `401` después del cierre);
+- recuperación de contraseña con el código del correo (`200`; la contraseña anterior da `401` y el código no se puede reusar);
+- `403` a un Estándar en una operación de Administrador;
+- aprobar una solicitud (`200`), aprobarla o rechazarla otra vez (`409`) y rechazar otra con motivo (`200`);
+- la transición prohibida de las órdenes (recibir en `Borrador` da `409`);
+- un documento subido antes de `docker compose down` (sin `-v`) se descarga igual después de `up`.
 
 ## Cómo verificar cada hallazgo
 
