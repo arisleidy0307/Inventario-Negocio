@@ -39,7 +39,8 @@ public static class ConfiguracionCore
         services.AddScoped<IRepositorioDocumentos, RepositorioDocumentosEf>();
         services.AddScoped(sp => new ServicioDocumentos(
             sp.GetRequiredService<IRepositorioDocumentos>(), sp.GetRequiredService<IAlmacenArchivos>(),
-            sp.GetRequiredService<IReloj>(), opciones.DocumentosMaxMb * 1024L * 1024L));
+            sp.GetRequiredService<IReloj>(), opciones.DocumentosMaxMb * 1024L * 1024L,
+            sp.GetRequiredService<IAuditoria>()));
         return services;
     }
 }

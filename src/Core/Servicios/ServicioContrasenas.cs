@@ -1,3 +1,4 @@
+using Inventario.Core.Auditoria;
 using Inventario.Core.Comun;
 using Inventario.Core.Datos;
 using Inventario.Core.Dominio;
@@ -18,9 +19,13 @@ public class ServicioContrasenas
     private readonly ColaCorreos _cola;
     private readonly IReloj _reloj;
     private readonly OpcionesCore _opciones;
+    private readonly IAuditoria _auditoria;
+
+    /// <summary>Marca de una contraseña anulada por un Administrador: ninguna contraseña coincide con ella.</summary>
+    private const string HashAnulado = "!restablecimiento-forzado";
 
     public ServicioContrasenas(CoreDbContext db, HasherContrasena hasher, GeneradorTokens tokens,
-        ColaCorreos cola, IReloj reloj, OpcionesCore opciones)
+        ColaCorreos cola, IReloj reloj, OpcionesCore opciones, IAuditoria auditoria)
     {
         _db = db;
         _hasher = hasher;
@@ -28,6 +33,7 @@ public class ServicioContrasenas
         _cola = cola;
         _reloj = reloj;
         _opciones = opciones;
+        _auditoria = auditoria;
     }
 
     /// <summary>RF-CA-09: la respuesta es idéntica exista o no el correo.</summary>
@@ -66,7 +72,14 @@ public class ServicioContrasenas
 
         registro.Usado = true;
         registro.FechaUso = ahora;
-        await AplicarNuevaContrasenaAsync(registro.Usuario, nuevaContrasena);
+        var anterior = EstadoContrasena(registro.Usuario);
+        var sesionesCerradas = await AplicarNuevaContrasenaAsync(registro.Usuario, nuevaContrasena);
+
+        // RF-AUD-05: lo inicia el propio usuario con el código. Nunca se guarda la contraseña ni el código.
+        _auditoria.Registrar(registro.Usuario.Id, AccionesAuditoria.RestablecerContrasena, EntidadesAuditadas.Usuario,
+            registro.Usuario.Id, new { contrasena = anterior },
+            new { contrasena = "Nueva", iniciadoPor = IniciadoPor.PropioUsuario, medio = "Código de recuperación",
+                sesionesCerradas });
         await _db.SaveChangesAsync();
     }
 
@@ -74,15 +87,21 @@ public class ServicioContrasenas
     /// RF-CA-13: el Administrador fuerza el restablecimiento. La contraseña anterior deja de servir
     /// y el usuario recibe por la cola un código para definir una nueva.
     /// </summary>
-    public async Task ForzarRestablecimientoAsync(int usuarioId)
+    public async Task ForzarRestablecimientoAsync(int actorId, int usuarioId)
     {
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId)
                       ?? throw ExcepcionControlada.NoEncontrado("No existe un usuario con ese identificador.");
 
         // Hash inutilizable: ninguna contraseña coincide con él.
-        usuario.ContrasenaHash = "!restablecimiento-forzado";
+        var anterior = EstadoContrasena(usuario);
+        usuario.ContrasenaHash = HashAnulado;
         usuario.ContrasenaSal = "!";
-        await InvalidarSesionesAsync(usuario);
+        var sesionesCerradas = await InvalidarSesionesAsync(usuario);
+
+        // RF-AUD-05: lo inicia un Administrador. Nunca se guarda el código que se le envía al usuario.
+        _auditoria.Registrar(actorId, AccionesAuditoria.ForzarRestablecimiento, EntidadesAuditadas.Usuario, usuario.Id,
+            new { contrasena = anterior },
+            new { contrasena = EstadoContrasena(usuario), iniciadoPor = IniciadoPor.Administrador, sesionesCerradas });
 
         await EmitirCodigoRecuperacionAsync(usuario,
             "Debes definir una nueva contraseña - Inventario",
@@ -100,21 +119,33 @@ public class ServicioContrasenas
             throw ExcepcionControlada.Solicitud("La contraseña actual no es correcta.");
 
         PoliticaContrasena.Validar(nueva); // RF-CA-14
-        await AplicarNuevaContrasenaAsync(usuario, nueva);
+        var anterior = EstadoContrasena(usuario);
+        var sesionesCerradas = await AplicarNuevaContrasenaAsync(usuario, nueva);
+
+        // RF-AUD-05: la cambia el propio usuario con su sesión
+        _auditoria.Registrar(usuario.Id, AccionesAuditoria.CambiarContrasena, EntidadesAuditadas.Usuario, usuario.Id,
+            new { contrasena = anterior },
+            new { contrasena = "Nueva", iniciadoPor = IniciadoPor.PropioUsuario, medio = "Sesión y contraseña actual",
+                sesionesCerradas });
         await _db.SaveChangesAsync();
     }
 
-    private async Task AplicarNuevaContrasenaAsync(Usuario usuario, string nueva)
+    private async Task<int> AplicarNuevaContrasenaAsync(Usuario usuario, string nueva)
     {
         var (hash, sal) = _hasher.Hashear(nueva);
         usuario.ContrasenaHash = hash;
         usuario.ContrasenaSal = sal;
         usuario.IntentosFallidos = 0;
         usuario.BloqueadoHasta = null;
-        await InvalidarSesionesAsync(usuario); // RF-CA-12
+        return await InvalidarSesionesAsync(usuario); // RF-CA-12
     }
 
-    private async Task InvalidarSesionesAsync(Usuario usuario)
+    /// <summary>Cómo está la contraseña, sin decir nada de ella (para el historial de auditoría).</summary>
+    private static string EstadoContrasena(Usuario usuario) =>
+        usuario.ContrasenaHash == HashAnulado ? "Anulada por un Administrador" : "Vigente";
+
+    /// <returns>Cuántas sesiones abiertas se cerraron.</returns>
+    private async Task<int> InvalidarSesionesAsync(Usuario usuario)
     {
         var ahora = _reloj.UtcNow;
         usuario.ContrasenaCambiadaEn = ahora;
@@ -124,6 +155,7 @@ public class ServicioContrasenas
             s.Revocada = true;
             s.FechaRevocacion = ahora;
         }
+        return sesiones.Count;
     }
 
     private async Task EmitirCodigoRecuperacionAsync(Usuario usuario, string asunto, string introduccion)
