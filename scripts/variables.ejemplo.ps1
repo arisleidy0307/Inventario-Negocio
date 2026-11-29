@@ -20,8 +20,17 @@ $env:SMTP_USER     = "<tu-correo@gmail.com>"
 $env:SMTP_PASSWORD = "<contraseña-de-aplicación-de-16-letras>"
 $env:SMTP_FROM     = "<tu-correo@gmail.com>"
 
+# Correo: «smtp» envía con los datos de arriba; «consola» escribe cada correo en la salida del EnviadorCorreos
+$env:CORREO_MODO = "smtp"
+
+# API externa de tasas de cambio (https://www.exchangerate-api.com). Sin clave, la cotización responde 503.
+$env:EXCHANGE_API_KEY = "<tu-clave-de-exchangerate-api>"
+
 # Opcionales (valores por defecto entre paréntesis)
+# $env:CORREO_MAX_INTENTOS  = "3"      # intentos por correo antes de quedar Fallido
 # $env:ACTIVACION_MINUTOS   = "1440"   # vigencia del enlace de activación (24 h)
 # $env:RECUPERACION_MINUTOS = "30"     # vigencia del código de recuperación
 # $env:SESION_HORAS         = "8"      # vigencia de la credencial de sesión
 # $env:SMTP_SSL             = "true"   # STARTTLS
+# $env:DOCUMENTOS_RUTA      = "C:\ruta\a\documentos"   # (src/Api/almacen-documentos)
+# $env:DOCUMENTOS_MAX_MB    = "10"     # tamaño máximo de un documento
