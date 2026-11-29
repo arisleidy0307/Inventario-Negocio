@@ -1,3 +1,4 @@
+using Inventario.Core.Comun;
 using Inventario.Core.Permisos;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,5 +42,22 @@ public class RepositorioPermisosEf : IRepositorioPermisos
 
     public void AgregarPermiso(PermisoUsuario permiso) => _db.PermisosUsuario.Add(permiso);
 
-    public Task GuardarAsync() => _db.SaveChangesAsync();
+    public async Task GuardarAsync()
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (HaySolicitudNuevaPendiente())
+        {
+            // H-05: otra petición guardó la misma solicitud un instante antes y la base rechazó la duplicada.
+            foreach (var entrada in _db.ChangeTracker.Entries<SolicitudPermiso>().Where(e => e.State == EntityState.Added).ToList())
+                entrada.State = EntityState.Detached;
+            throw ExcepcionControlada.Conflicto("Ya tienes una solicitud pendiente para esa operación.");
+        }
+    }
+
+    private bool HaySolicitudNuevaPendiente() =>
+        _db.ChangeTracker.Entries<SolicitudPermiso>()
+            .Any(e => e.State == EntityState.Added && e.Entity.Estado == EstadoSolicitudPermiso.Pendiente);
 }

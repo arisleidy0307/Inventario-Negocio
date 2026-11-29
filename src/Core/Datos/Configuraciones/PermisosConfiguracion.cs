@@ -6,6 +6,8 @@ namespace Inventario.Core.Datos.Configuraciones;
 
 public class SolicitudPermisoConfiguracion : IEntityTypeConfiguration<SolicitudPermiso>
 {
+    public const string NombreIndicePendienteUnica = "IX_SolicitudesPermiso_UnaPendientePorOperacion";
+
     public void Configure(EntityTypeBuilder<SolicitudPermiso> b)
     {
         b.ToTable("SolicitudesPermiso");
@@ -14,6 +16,12 @@ public class SolicitudPermisoConfiguracion : IEntityTypeConfiguration<SolicitudP
         b.Property(s => s.MotivoRechazo).HasMaxLength(SolicitudPermiso.LongitudMaximaTexto);
         b.Property(s => s.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
         b.HasIndex(s => s.Estado);
+        // H-05: una sola solicitud Pendiente por usuario y operación, garantizado por la base. La comprobación del
+        // servicio no basta cuando llegan dos peticiones al mismo tiempo.
+        b.HasIndex(s => new { s.SolicitanteId, s.Operacion })
+            .IsUnique()
+            .HasFilter("[Estado] = 'Pendiente'")
+            .HasDatabaseName(NombreIndicePendienteUnica);
         b.HasOne(s => s.Solicitante).WithMany().HasForeignKey(s => s.SolicitanteId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Dominio.Usuario>().WithMany().HasForeignKey(s => s.AprobadaPorId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Dominio.Usuario>().WithMany().HasForeignKey(s => s.RechazadaPorId).OnDelete(DeleteBehavior.Restrict);
