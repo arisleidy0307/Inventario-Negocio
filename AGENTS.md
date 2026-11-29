@@ -73,8 +73,9 @@ Cada comportamiento nuevo lleva su prueba.
 - **Autorización en un solo lugar**: cada operación nueva se declara en `src/Core/Seguridad/PoliticasAcceso.cs`
   (`Operaciones` + `PorOperacion`) y el endpoint lleva `[RequiereOperacion(...)]`. Las reglas de dueño
   («solo el propio usuario») van en el servicio.
-- **Errores previstos** con `ExcepcionControlada` (`Solicitud` 400, `Prohibido` 403, `NoEncontrado` 404,
-  `Conflicto` 409, `NoDisponible` 503). Nunca devolver trazas ni excepciones sin manejar (RD-07, RD-08).
+- **Errores previstos** con `ExcepcionControlada` (`Solicitud` 400, `NoAutorizado` 401, `Prohibido` 403,
+  `NoEncontrado` 404, `Conflicto` 409, `NoDisponible` 503; el inicio de sesión usa además 423 para la cuenta
+  bloqueada). Nunca devolver trazas, excepciones sin manejar ni nombres internos de clases (RD-07, RD-08).
 - **Fechas** siempre en UTC con `IReloj` (nada de `DateTime.Now` en servicios), para poder fijar el reloj en
   las pruebas (RD-11).
 - **Correos**: la API **nunca** envía correo directamente. Solo los encola (`ColaCorreos` o la tabla
@@ -85,7 +86,8 @@ Cada comportamiento nuevo lleva su prueba.
 - **Pruebas**: una prueba por comportamiento, con nombre `Operacion_Situacion_Resultado` y las tres fases
   marcadas `// Preparar`, `// Actuar`, `// Verificar`. Cada prueba crea sus propios datos.
 - **Commits**: uno por cambio coherente, con el formato `tipo(RF-XX-NN): descripción en español`
-  (`feat`, `test`, `docs`, `build`). Una rama por funcionalidad.
+  (`feat`, `fix`, `test`, `refactor`, `docs`, `build`). Para un hallazgo, `test(H-NN)` y `fix(H-NN)`. Una rama por
+  funcionalidad.
 
 ## Restricciones
 
@@ -127,8 +129,15 @@ que mis criterios no cubrían. Antes de entregar, cada operación nueva necesita
   busca dónde más se repite.
 - **Configuración que cambia con datos en curso (H-04).** Un valor de `.env` (máximos, plazos) puede cambiar con
   registros a medio procesar. Ninguno puede quedar atascado en un estado intermedio para siempre.
-- **Peticiones simultáneas (H-05).** Una regla de unicidad («solo una pendiente») no se garantiza con un `if` antes
-  de guardar: va como restricción en la base (índice único) y el servicio convierte la violación en `409`.
+- **Peticiones simultáneas (H-05, H-07, H-08).** Una regla de unicidad («solo una pendiente», «un código por
+  producto») no se garantiza con un `if` antes de guardar: va como restricción en la base (índice único) y el
+  repositorio convierte la violación en `409`. Lo mismo con las transiciones de estado y los saldos como el stock:
+  la máquina de estados valida lo que la petición **leyó**, así que `Estado` y `Stock` son tokens de concurrencia
+  (`IsConcurrencyToken`) y, si otra petición los cambió antes de guardar, se responde `409`. Pruébalo con dos
+  contextos que leen antes de que el otro guarde (ver `tests/Core.Tests/Auditoria/H08TransicionesSimultaneasTests.cs`).
+- **Mensajes de error sin detalles internos (H-06).** Ninguna respuesta, ni siquiera un `400` de validación, muestra
+  nombres de clases, tipos de .NET o rutas. La configuración de los controladores vive en
+  `src/Api/Infraestructura/ConfiguracionControladores.cs` y las pruebas la usan tal cual.
 - **Toda corrección empieza con una prueba que falla** sobre el código anterior y cita el hallazgo en su nombre o en
   un comentario. Primero el commit de la prueba y después el de la corrección.
 - **Una corrección no está terminada porque su prueba pase.** Vuelve a provocar el caso contra la API levantada

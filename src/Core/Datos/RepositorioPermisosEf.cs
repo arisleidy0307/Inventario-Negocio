@@ -48,6 +48,13 @@ public class RepositorioPermisosEf : IRepositorioPermisos
         {
             await _db.SaveChangesAsync();
         }
+        catch (DbUpdateException) when (HaySolicitudResuelta())
+        {
+            // H-08: otro Administrador resolvió la misma solicitud después de que esta petición la leyera (la base
+            // no encontró la fila en el estado validado, o el permiso ya se había otorgado).
+            throw ExcepcionControlada.Conflicto(
+                "Otro Administrador resolvió esta solicitud al mismo tiempo. Consulta su estado actual.");
+        }
         catch (DbUpdateException) when (HaySolicitudNuevaPendiente())
         {
             // H-05: otra petición guardó la misma solicitud un instante antes y la base rechazó la duplicada.
@@ -56,6 +63,9 @@ public class RepositorioPermisosEf : IRepositorioPermisos
             throw ExcepcionControlada.Conflicto("Ya tienes una solicitud pendiente para esa operación.");
         }
     }
+
+    private bool HaySolicitudResuelta() =>
+        _db.ChangeTracker.Entries<SolicitudPermiso>().Any(e => e.State == EntityState.Modified);
 
     private bool HaySolicitudNuevaPendiente() =>
         _db.ChangeTracker.Entries<SolicitudPermiso>()

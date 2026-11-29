@@ -1,3 +1,4 @@
+using Inventario.Core.Comun;
 using Inventario.Negocio.Dominio;
 using Inventario.Negocio.Servicios;
 using Microsoft.EntityFrameworkCore;
@@ -47,5 +48,26 @@ public class RepositorioNegocioEf : IRepositorioNegocio
 
     public void AgregarMovimiento(MovimientoStock movimiento) => _db.MovimientosStock.Add(movimiento);
 
-    public Task GuardarAsync() => _db.SaveChangesAsync();
+    public async Task GuardarAsync()
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // H-08: otra petición cambió la orden o el stock después de que esta los leyera.
+            throw ExcepcionControlada.Conflicto(
+                "Otra operación cambió esta orden o el stock del producto al mismo tiempo. Consulta su estado y vuelve a intentarlo.");
+        }
+        catch (DbUpdateException) when (HayProductoNuevo())
+        {
+            // H-07: otra petición guardó un producto con el mismo código un instante antes y la base rechazó este
+            // por su índice único. Es la misma regla que ServicioCatalogo comprueba antes de guardar.
+            throw ExcepcionControlada.Conflicto("Ya existe un producto con ese código.");
+        }
+    }
+
+    private bool HayProductoNuevo() =>
+        _db.ChangeTracker.Entries<Producto>().Any(e => e.State == EntityState.Added);
 }

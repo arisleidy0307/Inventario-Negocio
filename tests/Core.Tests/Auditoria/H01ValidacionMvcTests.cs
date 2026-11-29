@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Inventario.Api.Contratos;
+using Inventario.Api.Infraestructura;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -25,7 +26,7 @@ public class H01ValidacionMvcTests
     {
         var servicios = new ServiceCollection();
         servicios.AddLogging();
-        servicios.AddControllers();
+        servicios.AgregarControladores();
         var proveedor = servicios.BuildServiceProvider();
 
         var contexto = new ActionContext(new DefaultHttpContext { RequestServices = proveedor }, new RouteData(),

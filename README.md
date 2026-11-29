@@ -17,10 +17,12 @@ y la API aplica las migraciones al arrancar.
 ```powershell
 git clone https://github.com/arisleidy0307/Inventario-Negocio.git
 cd Inventario-Negocio
-git checkout practica-4
 Copy-Item .env.example .env        # en Linux o macOS: cp .env.example .env
 docker compose up --build
 ```
+
+El clon queda en `main`, con la última versión. Para ver una entrega concreta, antes de `docker compose up` cambia a
+su etiqueta: `git checkout asignacion-3` (las entregas están al final de este README).
 
 - **Dirección:** la API responde en **http://localhost:5001**. Swagger: **http://localhost:5001/swagger**.
 - **Está lista** cuando el log de `api-1` muestra `Now listening on: http://[::]:8080`. La primera vez tarda unos
@@ -234,6 +236,7 @@ A nadie se le notifica su propia acción (por ejemplo, un Administrador que emit
 | RF-NOT-06 | Después de cualquier evento: Admin `Invoke-RestMethod "$base/api/correos" -Headers $hAdm` y `docker compose logs enviador` | Hay un correo para el destinatario con el título de la notificación como asunto, y el enviador lo envía |
 | RF-NOT-07 | Estándar: `Invoke-RestMethod -Method Put "$base/api/notificaciones/preferencias" -Headers $hEst -ContentType "application/json" -Body '{"correo":false}'`. Luego un Admin rechaza una solicitud suya | La notificación aparece en su bandeja, pero **no** aparece ningún correo nuevo para él en `GET /api/correos`. Con `{"correo":true}` la siguiente vuelve a encolar su correo |
 | RF-NOT-07 (H-01) | El mismo `PUT` con `-Body '{}'` o con el campo mal escrito (`'{"correos":true}'`) | `400` que pide el campo `correo`; la preferencia no cambia |
+| RD-08 (H-06) | El mismo `PUT` con un tipo que no es booleano: `-Body '{"correo":"hola"}'` | `400` con `"$.correo": ["El valor no tiene el tipo esperado para este campo."]`, sin nombres internos de clases |
 | RF-NOT-01 (H-03, H-05) | Un Administrador crea una solicitud; y dos `POST` iguales al mismo tiempo de un Estándar | El Administrador que la pidió no recibe su propio aviso. De las dos iguales, una da `201` y la otra `409`: queda una sola y un solo aviso |
 
 ### La cola de correos
@@ -435,7 +438,6 @@ Con Docker basta la sección **Contenedor**. Sin Docker:
 ```powershell
 git clone https://github.com/arisleidy0307/Inventario-Negocio.git
 cd Inventario-Negocio
-git checkout practica-3
 
 # Terminal 1: API (crea la BD, aplica migraciones y crea el Administrador inicial)
 . .\scripts\variables.ps1
@@ -716,8 +718,8 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `asignacion-3`: `total: 215; failed: 0` (en `practica-5` eran 195, en `practica-4` 155 y en
-`practica-3` 119). No hace falta SQL Server,
+Resultado esperado en `asignacion-3`: `total: 225; failed: 0` (en `practica-5` eran 195, en
+`practica-4` 155 y en `practica-3` 119). No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
 - Gestión de permisos y el módulo de negocio se prueban con repositorios en memoria y un reloj fijo
@@ -731,9 +733,9 @@ Docker, variables de entorno, internet ni levantar la API (RD-12):
   servicios y repositorios **reales** sobre SQLite en memoria (y el `ProcesadorCola` real con un envío falso que
   puede fallar siempre, como un servidor de correo apagado). Cada prueba cita su RF y sigue los criterios de
   `docs/criterios-notificaciones-reportes.md`.
-- Las **pruebas de regresión de la auditoría** (`tests/Core.Tests/Auditoria/`): una por hallazgo (H-01 a H-05 de
+- Las **pruebas de regresión de la auditoría** (`tests/Core.Tests/Auditoria/`): una por hallazgo (H-01 a H-08 de
   `docs/bitacora-asignacion-3.md`), con el hallazgo en el nombre de la prueba y en su `Trait`. Cada una falla sobre
-  el código anterior a su corrección y pasa en la etiqueta.
+  el código anterior a su corrección y pasa después.
 - La **API externa** (`tests/Core.Tests/ApiExterna/`) se prueba con un manejador HTTP falso: respuesta correcta, sin
   clave, clave rechazada, API caída, tiempo agotado y respuesta inválida. No usa la red ni una clave real.
 
@@ -748,7 +750,7 @@ Filtros útiles:
 - Solo el Manejador de documentos: `dotnet test --filter "FullyQualifiedName~Documentos"`
 - Solo la API externa: `dotnet test --filter "FullyQualifiedName~CotizacionOrdenesTests"`
 - Solo la Práctica 5: `dotnet test --filter "FullyQualifiedName~Practica5"` (o un requisito: `--filter "Requisito=RF-NOT-10"`)
-- Solo un hallazgo de la auditoría: `dotnet test --filter "Hallazgo=H-01"` (H-01 a H-05)
+- Solo un hallazgo de la auditoría: `dotnet test --filter "Hallazgo=H-01"` (H-01 a H-08)
 
 ### Pruebas de la máquina de estados del negocio
 
@@ -780,7 +782,7 @@ Archivos en `tests/Core.Tests/GestionPermisos/`: `ServicioPermisosTests.cs` (ser
 | RF-GP-07 | Un Administrador no aprueba ni rechaza su propia solicitud | `Aprobar_AdministradorSuPropiaSolicitud_SeRechazaYSiguePendiente`, `Rechazar_AdministradorSuPropiaSolicitud_SeRechazaYSiguePendiente` |
 
 El resto de la suite cubre Control de acceso (`tests/Core.Tests/SeguridadTests.cs`) y la máquina de estados del
-negocio (`tests/Core.Tests/TransicionesOrdenCompraTests.cs`).
+negocio (`tests/Core.Tests/Negocio/MaquinaEstadosOrdenCompraTests.cs`).
 
 ## Defectos
 
@@ -859,7 +861,7 @@ function Post($ruta, $cuerpo, $h) { Invoke-RestMethod -Method Post "$base$ruta" 
 
 | # | Funcionalidad | Cómo provocarla | Resultado esperado |
 |---|---|---|---|
-| 1 | **Productos** | Admin: `$prod = Post "/api/productos" @{ codigo="P-001"; nombre="Arroz 25 lb"; precioCosto=900 } $hAdm`. Luego `Invoke-RestMethod "$base/api/productos" -Headers $hEst` | `201` con `stock: 0`; el listado lo muestra. Repetir el código: `409`. Crear como Estándar: `403`. Sin token: `401` |
+| 1 | **Productos** | Admin: `$prod = Post "/api/productos" @{ codigo="P-001"; nombre="Arroz 25 lb"; precioCosto=900 } $hAdm`. Luego `Invoke-RestMethod "$base/api/productos" -Headers $hEst` | `201` con `stock: 0`; el listado lo muestra. Repetir el código: `409`, también si las dos peticiones llegan al mismo tiempo (H-07). Sin `precioCosto`: `400` (H-01). Crear como Estándar: `403`. Sin token: `401` |
 | 2 | **Proveedores** | Admin: `$prov = Post "/api/proveedores" @{ nombre="Distribuidora Caribe"; correo="ventas@caribe.com" } $hAdm`. Luego `GET /api/proveedores` | `201`; el listado lo muestra. Nombre vacío: `400`. Crear como Estándar: `403` |
 | 3 | **Órdenes en Borrador y sus detalles** | Estándar: `$orden = Post "/api/ordenes-compra" @{ proveedorId=$prov.id } $hEst` y `Post "/api/ordenes-compra/$($orden.id)/detalles" @{ productoId=$prod.id; cantidad=5; costoUnitario=850 } $hEst` | `201`, `estado: Borrador`; con el detalle, `total: 4250`. Cantidad 0: `400`. Proveedor inexistente: `400`. Otro Estándar agregando detalle o viendo la orden: `403` |
 | 4 | **Emitir** (Borrador → Emitida) | Admin: `Post "/api/ordenes-compra/$($orden.id)/emitir" @{} $hAdm` | `200`, `estado: Emitida` con `fechaEmision`. Una orden sin detalles: `400` y sigue Borrador. Como Estándar: `403` |
@@ -875,6 +877,7 @@ function Post($ruta, $cuerpo, $h) { Invoke-RestMethod -Method Post "$base$ruta" 
 | Prohibida: Recibida → Cancelada | Admin: `Post ".../cancelar" @{ motivo="x" } $hAdm` sobre la orden **Recibida** | `409` y sigue Recibida |
 | Terminal: Cancelada | Admin: `Post ".../emitir" @{} $hAdm` o `.../cancelar` sobre una orden **Cancelada** | `409`; de Cancelada no sale ninguna transición |
 | RD-09 | Detener la API (Ctrl+C), arrancarla otra vez y `GET /api/ordenes-compra/{id}` y `GET /api/productos` | Las órdenes conservan su estado y el stock sigue igual |
+| Simultáneas (H-08) | Dos `recibir` de la misma orden **Emitida** a la vez (por ejemplo, dos pestañas de Swagger) | Una da `200` y la otra `409` («Otra operación cambió esta orden...»): el stock sube una sola vez y hay un solo movimiento. Lo mismo al aprobar y rechazar a la vez una solicitud de permiso |
 
 
 ## 8. Máquina de estados del negocio
@@ -960,6 +963,7 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 | 25 | `docs/practica-5` | Secciones Notificaciones y Reportes |
 | 26 | `fix/hallazgos-asignacion-3` | Auditoría: por cada hallazgo, un commit con la prueba que lo reproduce y otro con la corrección (H-01 a H-05) |
 | 27 | `docs/asignacion-3` | Bitácora de la auditoría y casos borde nuevos en `AGENTS.md` y en los criterios |
+| 28 | `fix/revision-final` | Revisión final de la Asignación 3: H-06 (mensajes JSON), H-07 (producto duplicado simultáneo), H-08 (transiciones simultáneas) y documentación al día |
 
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con

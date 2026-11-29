@@ -10,7 +10,7 @@
 POST {{base}}/api/auth/registro
 Content-Type: application/json
 
-{ "nombre": "Profesor", "correo": "{{correo}}", "contrasena": "Clave1234" }
+{ "nombre": "Ana Pérez", "correo": "{{correo}}", "contrasena": "Clave1234" }
 
 ### RF-CA-14 · Contraseña de 5 caracteres -> 400
 POST {{base}}/api/auth/registro
@@ -156,3 +156,116 @@ Authorization: Bearer {{tokenAdmin}}
 ### RF-GP-05 · Con el permiso aplicado, el Estándar ya lista usuarios
 GET {{base}}/api/usuarios
 Authorization: Bearer {{tokenEstandar}}
+
+### ================= Módulo de negocio (Práctica 3) =================
+@idProducto = 1
+@idProveedor = 1
+@idOrden = 1
+
+### Crear producto (Administrador) — sin precioCosto -> 400 (H-01); código repetido -> 409 (H-07)
+POST {{base}}/api/productos
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "codigo": "P-001", "nombre": "Arroz 25 lb", "precioCosto": 900 }
+
+### Crear proveedor (Administrador)
+POST {{base}}/api/proveedores
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nombre": "Distribuidora Caribe", "correo": "ventas@caribe.com" }
+
+### Crear orden en Borrador
+POST {{base}}/api/ordenes-compra
+Authorization: Bearer {{tokenEstandar}}
+Content-Type: application/json
+
+{ "proveedorId": {{idProveedor}} }
+
+### Agregar detalle — sin costoUnitario -> 400 (H-01)
+POST {{base}}/api/ordenes-compra/{{idOrden}}/detalles
+Authorization: Bearer {{tokenEstandar}}
+Content-Type: application/json
+
+{ "productoId": {{idProducto}}, "cantidad": 5, "costoUnitario": 850 }
+
+### Emitir (Administrador): Borrador -> Emitida
+POST {{base}}/api/ordenes-compra/{{idOrden}}/emitir
+Authorization: Bearer {{tokenAdmin}}
+
+### Recibir: Emitida -> Recibida (Administrador, o Estándar con Ordenes.Recibir aprobado). Otra vez -> 409
+POST {{base}}/api/ordenes-compra/{{idOrden}}/recibir
+Authorization: Bearer {{tokenAdmin}}
+
+### Cancelar una orden emitida exige motivo
+POST {{base}}/api/ordenes-compra/{{idOrden}}/cancelar
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "motivo": "Sin existencia" }
+
+### Movimientos de stock del producto
+GET {{base}}/api/productos/{{idProducto}}/movimientos
+Authorization: Bearer {{tokenEstandar}}
+
+### Cotizar la orden en USD (API externa; sin EXCHANGE_API_KEY -> 503 controlado)
+GET {{base}}/api/ordenes-compra/{{idOrden}}/cotizacion?moneda=USD
+Authorization: Bearer {{tokenEstandar}}
+
+### ================= Manejador de documentos (Práctica 4) =================
+@idDocumento = 1
+
+### Subir un documento
+POST {{base}}/api/documentos
+Authorization: Bearer {{tokenEstandar}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="archivo"; filename="factura.txt"
+Content-Type: text/plain
+
+Factura de prueba
+--LIMITE--
+
+### Mis documentos (el Administrador ve todos)
+GET {{base}}/api/documentos
+Authorization: Bearer {{tokenEstandar}}
+
+### Descargar
+GET {{base}}/api/documentos/{{idDocumento}}/descargar
+Authorization: Bearer {{tokenEstandar}}
+
+### Eliminar (lógico)
+DELETE {{base}}/api/documentos/{{idDocumento}}
+Authorization: Bearer {{tokenEstandar}}
+
+### ================= Notificaciones, cola y reportes (Práctica 5) =================
+@idNotificacion = 1
+
+### Mi bandeja (?soloNoLeidas=true para las no leídas)
+GET {{base}}/api/notificaciones
+Authorization: Bearer {{tokenEstandar}}
+
+### Marcar como leída (la de otro usuario -> 403)
+POST {{base}}/api/notificaciones/{{idNotificacion}}/leer
+Authorization: Bearer {{tokenEstandar}}
+
+### Apagar el correo — {} o un tipo inválido -> 400 (H-01, H-06)
+PUT {{base}}/api/notificaciones/preferencias
+Authorization: Bearer {{tokenEstandar}}
+Content-Type: application/json
+
+{ "correo": false }
+
+### Cola de correos (solo Administrador): Pendiente, Enviado o Fallido
+GET {{base}}/api/correos?estado=Fallido
+Authorization: Bearer {{tokenAdmin}}
+
+### Reporte del Core: solicitudes por mes y estado (fechas AAAA-MM-DD, inclusivas)
+GET {{base}}/api/reportes/solicitudes-permiso?desde=2026-11-01&hasta=2026-11-30
+Authorization: Bearer {{tokenAdmin}}
+
+### Reporte del negocio: compras recibidas por proveedor
+GET {{base}}/api/reportes/compras-por-proveedor?desde=2026-11-01&hasta=9999-12-31
+Authorization: Bearer {{tokenAdmin}}

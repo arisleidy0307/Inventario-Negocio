@@ -208,7 +208,7 @@ Diseño acordado para la API (los criterios se refieren a estas rutas):
 Los agregué al auditar lo que entregó el agente. Cada uno cubre un caso que los criterios de arriba no decían y por
 el que pasó un defecto (ver `docs/bitacora-asignacion-3.md`).
 
-### CA-NOT-08: preferencias incompletas se rechazan (RF-NOT-07, RD-07) — hallazgo H-01
+### CA-NOT-08: preferencias incompletas o con otro tipo se rechazan (RF-NOT-07, RD-07, RD-08) — hallazgos H-01 y H-06
 
 - **Dado** que A tiene el correo activo,
 - **cuando** hace `PUT /api/notificaciones/preferencias` con `{}`, con `{"correo": null}` o con el campo mal escrito
@@ -219,6 +219,9 @@ el que pasó un defecto (ver `docs/bitacora-asignacion-3.md`).
   o `0` (por ejemplo, `POST /api/productos` sin `precioCosto`).
 - Y el caso correcto no se rompe: con `{"correo": true}` o `{"correo": false}` responde `200`, y un producto con
   todos sus campos se crea con `201`. Se comprueba contra la API levantada, no solo con la prueba.
+- Con un tipo equivocado (`{"correo": "hola"}` o `{"correo": 5}`) también responde `400`, con el mensaje «El valor no
+  tiene el tipo esperado para este campo.» y sin nombres internos de clases ni de tipos de .NET (RD-08, hallazgo
+  H-06).
 
 ### CA-NOT-09: a nadie se le notifica su propia acción (RF-NOT-01, RF-NOT-03) — hallazgo H-03
 
