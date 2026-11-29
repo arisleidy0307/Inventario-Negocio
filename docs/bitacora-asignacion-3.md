@@ -31,7 +31,9 @@ ronda con su propia prueba.
 | H-03 | Baja | El Administrador recibe la notificación de su propia solicitud | RF-NOT-01 | Corregido |
 | H-04 | Media | Al bajar `CORREO_MAX_INTENTOS`, un correo queda `Pendiente` para siempre | RF-NOT-10, RF-NOT-11 | Corregido |
 | H-05 | Media | Dos solicitudes iguales al mismo tiempo quedan duplicadas y avisan dos veces | RF-NOT-01, RF-GP-01 | Corregido |
-| H-06 | Baja | Un JSON con un tipo inválido devuelve el nombre interno de una clase | RD-08 | Sin corregir (ver abajo) |
+| H-06 | Baja | Un JSON con un tipo inválido devuelve el nombre interno de una clase | RD-08 | Sin corregir en `asignacion-3`; corregido después (ver abajo) |
+| H-07 | Media | Dos productos con el mismo código al mismo tiempo terminan en `500` | RD-07 | Corregido después de la entrega |
+| H-08 | Alta | Dos transiciones simultáneas pasan la máquina de estados: stock y permisos inconsistentes | RF-NEG-04, RF-GP-06 | Corregido después de la entrega |
 
 **La instrucción de corrección que le di al agente** (después de que me mostró los hallazgos con su evidencia):
 
@@ -207,7 +209,7 @@ corrección de H-01 rompía la API (ver H-01).
   - En `AGENTS.md`, «Peticiones simultáneas: la unicidad va en la base».
   - En los criterios, el nuevo **CA-NOT-10**.
 
-## H-06: un JSON con un tipo inválido devuelve el nombre interno de una clase (baja, sin corregir)
+## H-06: un JSON con un tipo inválido devuelve el nombre interno de una clase (baja)
 
 - **Qué se pidió:** RD-08: ninguna respuesta expone trazas, rutas ni consultas.
 - **Qué vi:**
@@ -218,15 +220,34 @@ corrección de H-01 rompía la API (ver H-01).
            Inventario.Api.Contratos.PreferenciasNotificacionesRequest. Path: $.correo | ..."]}}
   ```
 
-  No hay traza, ni ruta de archivos, ni consulta, pero sí el nombre interno del tipo y la ruta dentro del JSON.
+  No hay traza, ni ruta de archivos, ni consulta, pero sí el nombre interno del tipo y la ruta dentro del JSON. Con
+  H-01 ya corregido, en `asignacion-3` sigue pasando con otro tipo interno:
+
+  ```
+  PUT /api/notificaciones/preferencias {"correo":"hola"}
+    → 400 {"errors":{"req":["The req field is required."],
+           "$.correo":["The JSON value could not be converted to System.Nullable`1[System.Boolean]. ..."]}}
+  ```
 - **Por qué pasó:** es el comportamiento por defecto de ASP.NET Core con JSON mal formado y afecta a **todos** los
   endpoints desde la Práctica 1, no solo a lo delegado. Mi revisión de RD-08 solo miraba los errores `500`.
-- **Por qué no lo corregí ahora:**
+- **Por qué no lo corregí en la entrega:**
   - Es de gravedad baja: no expone datos ni la estructura del servidor.
-  - Corregirlo bien significa cambiar la configuración global de la API y probarlo con un servidor de prueba. Eso
-    requiere un paquete nuevo, y `AGENTS.md` no permite agregar dependencias sin aprobarlas.
-  - Lo dejo anotado para la próxima entrega: la opción es `AllowInputFormatterExceptionMessages = false` en
-    `AddJsonOptions`, con su prueba.
+  - Pensé que probarlo bien necesitaba un servidor de prueba, y con él un paquete nuevo que `AGENTS.md` no permite
+    sin aprobarlo.
+- **Corrección (después de `asignacion-3`):** el agente. Me equivoqué en lo del paquete: la prueba puede leer el
+  cuerpo con el mismo lector JSON de la API y armar el `400` con la misma fábrica de MVC, sin levantar nada.
+  - Primero un commit sin cambio de comportamiento, `9db6844`: la configuración de los controladores pasa a
+    `ConfiguracionControladores.AgregarControladores()`, que usan la API y las pruebas.
+  - Prueba `8a0b9ce` (`H06MensajesJsonTests.cs`), que falla porque el mensaje trae
+    `` System.Nullable`1[System.Boolean] ``, y corrección `6eb97d0`: `AllowInputFormatterExceptionMessages = false` y, en
+    lugar del mensaje interno, «El valor no tiene el tipo esperado para este campo.».
+  - Al provocarlo contra la API vi que el `400` también decía «The req field is required.», con el nombre del
+    parámetro del controlador. Prueba `e698f3d` y corrección `c7f94ed`: si el error ya está en un campo, ese
+    segundo error se quita.
+- **Qué cambio:**
+  - En `AGENTS.md`, «Mensajes de error sin detalles internos», y la lista de códigos de `ExcepcionControlada`
+    completa (faltaban 401 y 423).
+  - En los criterios, **CA-NOT-08** también cubre un tipo inválido.
 
 ## Casos revisados sin hallazgo
 
@@ -270,6 +291,74 @@ También repasé los frentes de la revisión acumulada que tocan estos cambios:
 - la transición prohibida de las órdenes (recibir en `Borrador` da `409`);
 - un documento subido antes de `docker compose down` (sin `-v`) se descarga igual después de `up`.
 
+## Revisión después de la entrega
+
+Después de etiquetar `asignacion-3` revisé todo el proyecto otra vez, no solo lo delegado en la Práctica 5, buscando
+la misma clase de defectos que salieron en la auditoría. Le pedí al agente:
+
+> «Revisa todo el proyecto con las reglas nuevas de `AGENTS.md`, sobre todo la de peticiones simultáneas: busca dónde
+> más se comprueba algo con un `if` antes de guardar. Para cada defecto, primero una prueba que falle y la evidencia
+> contra la API levantada; luego la corrección. Corrige también H-06 y lo que esté desactualizado en el README.»
+
+Las dos salidas de abajo las obtuve contra la API de `asignacion-3`, antes de corregir.
+
+### H-07: dos productos con el mismo código al mismo tiempo terminan en `500` (media)
+
+- **Qué se pidió:** RF-NEG-02 (un código por producto, `409` si se repite) y RD-07 (ningún `500` por una entrada del
+  usuario).
+- **Qué hacía el código:** `ServicioCatalogo` comprobaba con un `if` que el código no existiera. El índice único de la
+  base sí rechazaba el duplicado, pero nadie convertía ese rechazo en `409`:
+
+  ```
+  4 × POST /api/productos {"codigo":"P-H07-42696",...}  (a la vez)
+    → estados: [500, 201, 500, 500]
+  ```
+
+- **Por qué pasó:** **revisión insuficiente**. Con H-05 agregué la regla de peticiones simultáneas a `AGENTS.md`, pero
+  solo la apliqué a las solicitudes de permiso y no busqué dónde más se repetía la misma comprobación.
+- **Corrección:** el agente. `RepositorioNegocioEf.GuardarAsync` convierte el rechazo del índice único de un producto
+  nuevo en `409` «Ya existe un producto con ese código.», igual que H-05 en Gestión de permisos.
+  - Prueba: `c61780d` (`H07ProductoDuplicadoTests.cs`).
+  - Corrección: `26e178e`.
+- **Qué cambio:** en `AGENTS.md`, la regla de peticiones simultáneas ahora nombra también los códigos de producto y
+  dice que el repositorio convierte la violación en `409`.
+
+### H-08: dos transiciones simultáneas pasan la máquina de estados (alta)
+
+- **Qué se pidió:** RF-NEG-04 y RF-GP-06: una transición fuera de la tabla se rechaza y el estado no cambia. Recibir
+  una orden suma su stock una sola vez.
+- **Qué hacía el código:** la máquina de estados valida con el estado que la petición **leyó**. Si dos peticiones leen
+  `Emitida` al mismo tiempo, las dos pasan:
+
+  ```
+  4 × POST /api/ordenes-compra/2/recibir  (a la vez, orden de 5 unidades)
+    → estados: [200, 200, 200, 200]
+  GET /api/productos/6/movimientos → 4 entradas de 5 unidades
+  GET /api/productos               → stock: 5   (no coincide con los movimientos)
+  ```
+
+  Con las pruebas encontré otras dos caras del mismo defecto:
+  - aprobar y rechazar a la vez la misma solicitud la dejaba `Rechazada` con el permiso ya otorgado;
+  - dos órdenes distintas del mismo producto recibidas a la vez perdían stock (5 + 3 dejaba 3).
+- **Por qué pasó:** **criterio ausente** y **revisión insuficiente**. Mis criterios y las pruebas de la máquina de
+  estados siempre usaban una petición a la vez. La auditoría encontró H-05, pero no pensé en las transiciones.
+- **Corrección:** el agente. `Estado` de órdenes y solicitudes y `Stock` de productos pasan a ser tokens de
+  concurrencia: EF Core guarda el cambio solo si la fila sigue como se leyó. Si no, los repositorios responden
+  `409` y nada cambia. Las máquinas de estados no se tocaron. La migración `EstadosConControlDeConcurrencia` no
+  cambia tablas: solo deja al día la instantánea del modelo.
+  - Prueba: `391feb3` (`H08TransicionesSimultaneasTests.cs`, cuatro casos).
+  - Corrección: `625587b`.
+- **Qué cambio:** en `AGENTS.md`, la regla de peticiones simultáneas cubre las transiciones de estado y los saldos,
+  con la forma de probarlo (dos contextos que leen antes de que el otro guarde).
+
+### Lo que estaba desactualizado
+
+- El README decía `git checkout practica-4` en «Contenedor» y `git checkout practica-3` en «Ejecutar sin Docker».
+- El README nombraba un archivo de pruebas que ya no existe (`TransicionesOrdenCompraTests.cs`).
+- `scripts/variables.ejemplo.ps1` no tenía `CORREO_MODO`, `CORREO_MAX_INTENTOS`, `EXCHANGE_API_KEY` ni las variables
+  de documentos.
+- `docs/pruebas.http` llegaba solo hasta la Asignación 2.
+
 ## Cómo verificar cada hallazgo
 
 Para cada uno, la prueba falla en el commit de la prueba y pasa en el de la corrección:
@@ -282,4 +371,8 @@ git checkout 79bfc71; dotnet test --filter "Hallazgo=H-01"   # pasa
 # igual con H-02 (bb2149b / 3207a02), H-03 (d2d22c5 / 4fd4d30),
 # H-04 (59b8f46 / b6721db) y H-05 (f80cd7e / 178d25c)
 git checkout asignacion-3; dotnet test                       # toda la suite pasa
+
+# Después de la entrega: H-06 (8a0b9ce / 6eb97d0 y e698f3d / c7f94ed),
+# H-07 (c61780d / 26e178e) y H-08 (391feb3 / 625587b)
+git checkout main; dotnet test                               # toda la suite pasa
 ```
