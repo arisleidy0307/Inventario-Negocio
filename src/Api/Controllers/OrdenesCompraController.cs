@@ -40,7 +40,7 @@ public class OrdenesCompraController : ControllerBase
     [RequiereOperacion(Operaciones.AgregarDetalleOrden)]
     public async Task<ActionResult<OrdenCompraResponse>> AgregarDetalle(int id, AgregarDetalleRequest req) =>
         Ok(OrdenCompraResponse.Desde(await _ordenes.AgregarDetalleAsync(
-            id, User.UsuarioId(), User.Rol(), req.ProductoId, req.Cantidad, req.CostoUnitario)));
+            id, User.UsuarioId(), User.Rol(), req.ProductoId, req.Cantidad, req.CostoUnitario!.Value)));
 
     [HttpPost("{id:int}/emitir")]
     [RequiereOperacion(Operaciones.EmitirOrden)]

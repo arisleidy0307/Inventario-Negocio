@@ -9,6 +9,9 @@ public interface INotificador
     /// <summary>Notifica a un usuario concreto.</summary>
     Task NotificarAsync(int destinatarioId, TipoNotificacion tipo, string titulo, string mensaje);
 
-    /// <summary>RF-NOT-01: notifica a cada Administrador activo y a nadie más.</summary>
-    Task NotificarAdministradoresAsync(TipoNotificacion tipo, string titulo, string mensaje);
+    /// <summary>
+    /// RF-NOT-01: notifica a cada Administrador activo y a nadie más. <paramref name="actorId"/> es quien originó el
+    /// evento: no se le notifica su propia acción (H-03), igual que en el resto de los eventos.
+    /// </summary>
+    Task NotificarAdministradoresAsync(TipoNotificacion tipo, string titulo, string mensaje, int? actorId = null);
 }

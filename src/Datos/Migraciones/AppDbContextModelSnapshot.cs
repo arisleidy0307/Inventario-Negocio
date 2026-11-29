@@ -397,7 +397,10 @@ namespace Inventario.Datos.Migraciones
 
                     b.HasIndex("RechazadaPorId");
 
-                    b.HasIndex("SolicitanteId");
+                    b.HasIndex("SolicitanteId", "Operacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SolicitudesPermiso_UnaPendientePorOperacion")
+                        .HasFilter("[Estado] = 'Pendiente'");
 
                     b.ToTable("SolicitudesPermiso", (string)null);
                 });

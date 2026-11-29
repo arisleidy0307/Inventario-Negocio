@@ -4,10 +4,23 @@ using Inventario.Negocio.Servicios;
 
 namespace Inventario.Api.Contratos;
 
-public record CrearProductoRequest(
-    [Required(ErrorMessage = "El código es obligatorio.")] [StringLength(30)] string Codigo,
-    [Required(ErrorMessage = "El nombre es obligatorio.")] [StringLength(150)] string Nombre,
-    [Range(0, 999999999, ErrorMessage = "El precio de costo no puede ser negativo.")] decimal PrecioCosto);
+/// <summary>
+/// Es una clase y no un record posicional (H-01): ASP.NET Core rechaza con una excepción los atributos de
+/// validación puestos en la propiedad de un record, y <c>[Required]</c> tiene que estar en la propiedad para que
+/// un <c>precioCosto</c> faltante no se lea como 0.
+/// </summary>
+public class CrearProductoRequest
+{
+    [Required(ErrorMessage = "El código es obligatorio.")] [StringLength(30)]
+    public string Codigo { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "El nombre es obligatorio.")] [StringLength(150)]
+    public string Nombre { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "El precio de costo es obligatorio.")]
+    [Range(0, 999999999, ErrorMessage = "El precio de costo no puede ser negativo.")]
+    public decimal? PrecioCosto { get; init; }
+}
 
 public record CrearProveedorRequest(
     [Required(ErrorMessage = "El nombre es obligatorio.")] [StringLength(150)] string Nombre,
@@ -17,10 +30,19 @@ public record CrearProveedorRequest(
 public record CrearOrdenRequest(
     [Range(1, int.MaxValue, ErrorMessage = "El proveedor es obligatorio.")] int ProveedorId);
 
-public record AgregarDetalleRequest(
-    [Range(1, int.MaxValue, ErrorMessage = "El producto es obligatorio.")] int ProductoId,
-    [Range(1, 1000000, ErrorMessage = "La cantidad debe ser mayor que cero.")] int Cantidad,
-    [Range(0, 999999999, ErrorMessage = "El costo unitario no puede ser negativo.")] decimal CostoUnitario);
+/// <summary>Clase por la misma razón que <see cref="CrearProductoRequest"/> (H-01).</summary>
+public class AgregarDetalleRequest
+{
+    [Range(1, int.MaxValue, ErrorMessage = "El producto es obligatorio.")]
+    public int ProductoId { get; init; }
+
+    [Range(1, 1000000, ErrorMessage = "La cantidad debe ser mayor que cero.")]
+    public int Cantidad { get; init; }
+
+    [Required(ErrorMessage = "El costo unitario es obligatorio.")]
+    [Range(0, 999999999, ErrorMessage = "El costo unitario no puede ser negativo.")]
+    public decimal? CostoUnitario { get; init; }
+}
 
 public record CancelarOrdenRequest([StringLength(OrdenCompra.LongitudMaximaMotivo)] string? Motivo);
 

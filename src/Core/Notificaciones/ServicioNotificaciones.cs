@@ -34,10 +34,14 @@ public class ServicioNotificaciones : INotificador
         await _repo.GuardarAsync();
     }
 
-    public async Task NotificarAdministradoresAsync(TipoNotificacion tipo, string titulo, string mensaje)
+    public async Task NotificarAdministradoresAsync(TipoNotificacion tipo, string titulo, string mensaje, int? actorId = null)
     {
         foreach (var administrador in await _repo.AdministradoresActivosAsync())
+        {
+            if (administrador.Id == actorId)
+                continue; // H-03: nadie recibe la notificación de su propia acción
             Entregar(administrador, tipo, titulo, mensaje);
+        }
         await _repo.GuardarAsync();
     }
 

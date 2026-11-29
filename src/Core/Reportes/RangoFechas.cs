@@ -17,8 +17,13 @@ public sealed record RangoFechas(DateOnly? Desde, DateOnly? Hasta)
 
     public DateTime? DesdeUtc => Desde?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) - DesfaseLocal;
 
-    /// <summary>Exclusivo: el primer instante del día siguiente a <see cref="Hasta"/>.</summary>
-    public DateTime? HastaUtcExclusivo => Hasta?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) - DesfaseLocal;
+    /// <summary>
+    /// Exclusivo: el primer instante del día siguiente a <see cref="Hasta"/>. Con el último día posible no hay
+    /// día siguiente que sumar (H-02): ese rango no tiene límite superior.
+    /// </summary>
+    public DateTime? HastaUtcExclusivo => Hasta is null || Hasta == DateOnly.MaxValue
+        ? null
+        : Hasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) - DesfaseLocal;
 
     /// <summary>Valida y construye el rango; formato inválido o desde > hasta dan 400 controlado.</summary>
     public static RangoFechas Crear(string? desde, string? hasta)

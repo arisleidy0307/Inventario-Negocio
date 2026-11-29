@@ -58,7 +58,8 @@ public class ServicioPermisos
                 $"Nueva solicitud de permiso #{solicitud.Id}",
                 $"{quien} pidió el permiso {op}." +
                 (texto is null ? string.Empty : $" Justificación: {texto.TrimEnd('.')}.") +
-                " Revísala en GET /api/solicitudes-permiso/pendientes.");
+                " Revísala en GET /api/solicitudes-permiso/pendientes.",
+                actorId: solicitanteId);
         }
         return solicitud;
     }

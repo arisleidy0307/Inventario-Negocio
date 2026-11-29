@@ -21,7 +21,7 @@ public class ProductosController : ControllerBase
     [RequiereOperacion(Operaciones.CrearProducto)]
     public async Task<ActionResult<ProductoResponse>> Crear(CrearProductoRequest req)
     {
-        var p = await _catalogo.CrearProductoAsync(req.Codigo, req.Nombre, req.PrecioCosto);
+        var p = await _catalogo.CrearProductoAsync(req.Codigo, req.Nombre, req.PrecioCosto!.Value);
         return StatusCode(StatusCodes.Status201Created, ProductoResponse.Desde(p));
     }
 

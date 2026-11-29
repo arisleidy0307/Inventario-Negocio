@@ -39,5 +39,5 @@ public class NotificacionesController : ControllerBase
     [HttpPut("preferencias")]
     [RequiereOperacion(Operaciones.PreferenciasNotificaciones)]
     public async Task<ActionResult<PreferenciasNotificacionesResponse>> CambiarPreferencias(PreferenciasNotificacionesRequest req) =>
-        Ok(new PreferenciasNotificacionesResponse(await _notificaciones.CambiarCorreoAsync(User.UsuarioId(), req.Correo)));
+        Ok(new PreferenciasNotificacionesResponse(await _notificaciones.CambiarCorreoAsync(User.UsuarioId(), req.Correo!.Value)));
 }
