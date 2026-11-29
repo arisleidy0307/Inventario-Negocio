@@ -63,6 +63,11 @@ docker compose up --build
 La API responde en **http://localhost:5001** (Swagger en `/swagger`). Los correos, con `CORREO_MODO=consola`, se
 leen con `docker compose logs enviador`. Sin Docker, ver la sección «4. Ejecutar sin Docker» del README.
 
+**Los comandos que me des son para PowerShell 5.1 en Windows**, no para bash: evita comillas dobles dentro de un
+argumento para `docker compose exec` (PowerShell las quita) y, si hace falta SQL, mándalo por la entrada estándar.
+Ten en cuenta que `docker compose up --build` recrea los contenedores y borra sus logs: si necesito un enlace o un
+código del correo, pídemelo después de reconstruir.
+
 ## Cómo probarlo
 
 En la raíz:
@@ -149,6 +154,10 @@ que mis criterios no cubrían. Antes de entregar, cada operación nueva necesita
 - **Mensajes de error sin detalles internos (H-06).** Ninguna respuesta, ni siquiera un `400` de validación, muestra
   nombres de clases, tipos de .NET o rutas. La configuración de los controladores vive en
   `src/Api/Infraestructura/ConfiguracionControladores.cs` y las pruebas la usan tal cual.
+- **Un cambio que no cambia nada no se audita (Asignación 4).** Si una operación deja el dato igual (reactivar a
+  un usuario activo, asignar el rol que ya tenía), responde igual que siempre pero no escribe en el historial. Cada
+  evento auditado necesita su prueba «sin cambio» además de la del cambio real. El historial no se puede borrar, así
+  que un registro de más es para siempre.
 - **Toda corrección empieza con una prueba que falla** sobre el código anterior y cita el hallazgo en su nombre o en
   un comentario. Primero el commit de la prueba y después el de la corrección.
 - **Una corrección no está terminada porque su prueba pase.** Vuelve a provocar el caso contra la API levantada

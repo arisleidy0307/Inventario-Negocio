@@ -1,6 +1,6 @@
 # Stock Core: Inventario del negocio
 
-Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.** · **Asignación 3: auditoría de lo delegado y sus correcciones.**
+Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.** · **Asignación 3: auditoría de lo delegado y sus correcciones.** · **Asignación 4: historial de auditoría.**
 
 API en ASP.NET Core 8 + EF Core + SQL Server. Tiene registro con activación por correo, sesión con
 credencial opaca, roles, administración de usuarios, recuperación de contraseña, una cola de correos
@@ -132,6 +132,7 @@ Todo lo demás funciona igual contra el contenedor, con `$base = "http://localho
 | Gestión de permisos: crear, aprobar, rechazar y transiciones fuera de la tabla | 6.2 |
 | Módulo de negocio: una operación válida y la transición prohibida | 7.2 y 7.3 (Borrador → Recibida: `409`) |
 | Manejador de documentos: un documento sobrevive a `docker compose down` (sin `-v`) | «Los datos sobreviven a destruir los contenedores», arriba |
+| Historial de auditoría: cada evento, la consulta con cada filtro y el rechazo al Estándar | «Auditoría» |
 
 ---
 
@@ -353,6 +354,102 @@ Invoke-RestMethod "$base/api/reportes/compras-por-proveedor?desde=2025-01-01&has
 lo que ve el Administrador cuando solo ellos tienen datos.
 
 
+## Auditoría
+
+Pieza 6 del Core (`src/Core/Auditoria/`): el historial de **quién cambió qué, cuándo y qué había antes**. La delegué
+al agente con la tarea en **`AGENTS.md`** y la acepté contra **`docs/criterios-auditoria.md`** (criterios CA-AUD); los
+dos archivos están en el historial antes del primer commit de la auditoría.
+
+**Cada registro** (RF-AUD-01) trae `usuarioId` y `usuario` (quién actuó), `accion`, `entidad`, `entidadId`, `fecha`
+(UTC, con el mismo `IReloj` que el resto, RD-11), `valorAnterior` y `valorNuevo`. Los dos valores son objetos JSON
+con los campos que cambiaron. Un documento recién subido tiene `{"existe":false}` como valor anterior.
+
+**Decisiones de diseño:**
+
+- **El registro se escribe en la misma transacción que el cambio.** El servicio deja el registro pendiente con
+  `IAuditoria` y `CoreDbContext.SaveChangesAsync` guarda primero el cambio y después el registro dentro de una
+  transacción. Si cualquiera de los dos falla, no se guarda ninguno. Así no puede quedar un cambio sin su registro.
+- **Solo se agrega y se consulta (RF-AUD-06):**
+  - no hay ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria`;
+  - `RegistroAuditoria` no tiene propiedades públicas modificables;
+  - `CoreDbContext` rechaza guardar un registro modificado o borrado;
+  - en SQL Server, el trigger `TR_RegistrosAuditoria_SoloAgregar` rechaza cualquier `UPDATE` o `DELETE` directo.
+- **El Core no depende del negocio (RD-03):** `IAuditoria` recibe la entidad y su identificador como datos. El módulo
+  de negocio podría auditar sus órdenes con la misma pieza sin que el Core lo referencie.
+- **Nunca guarda secretos (RF-AUD-05):** los cambios de contraseña dicen el estado (`Vigente`, `Anulada por un
+  Administrador`, `Nueva`) y quién los inició (`iniciadoPor`), nunca la contraseña, su hash ni el código.
+- **Si no cambia nada, no hay registro:** un intento rechazado (`403`, `409`), reactivar a un usuario que ya estaba
+  activo o asignarle el rol que ya tenía no dejan registro.
+
+### Preparación
+
+Con un Administrador y un Estándar activo (sección 6.1; el Estándar es un usuario nuevo, sin permisos aprobados):
+
+```powershell
+$base = "http://localhost:5001"
+$adm = (Invoke-RestMethod -Method Post "$base/api/auth/login" -ContentType "application/json" -Body '{"correo":"<ADMIN_EMAIL>","contrasena":"<ADMIN_PASSWORD>"}').token
+$est = (Invoke-RestMethod -Method Post "$base/api/auth/login" -ContentType "application/json" -Body '{"correo":"<correo-estandar>","contrasena":"<su-contraseña>"}').token
+$hAdm = @{ Authorization = "Bearer $adm" }; $hEst = @{ Authorization = "Bearer $est" }
+$idEst = (Invoke-RestMethod "$base/api/auth/yo" -Headers $hEst).id
+function Post($ruta, $cuerpo, $h) { Invoke-RestMethod -Method Post "$base$ruta" -Headers $h -ContentType "application/json" -Body ($cuerpo | ConvertTo-Json) }
+function UltimoRegistro { (Invoke-RestMethod "$base/api/auditoria" -Headers $hAdm).registros[0] | ConvertTo-Json -Depth 5 }
+```
+
+Después de cada paso, `UltimoRegistro` muestra el registro que dejó.
+
+### Cómo provocar cada evento
+
+| # | Evento | Cómo provocarlo | Registro que queda (`accion`, `usuario`, anterior → nuevo) |
+|---|---|---|---|
+| 1 | Aprobar una solicitud (RF-AUD-02) | `$s = Post "/api/solicitudes-permiso" @{ operacion="Usuarios.Listar"; justificacion="Auditoría" } $hEst` y `Post "/api/solicitudes-permiso/$($s.id)/aprobar" @{} $hAdm` | `SolicitudPermiso.Aprobar`, el Administrador, `entidadId` = la solicitud; `"estado":"Pendiente"` → `"estado":"Aplicada"` |
+| 2 | Rechazar una solicitud (RF-AUD-02) | `$s = Post "/api/solicitudes-permiso" @{ operacion="Ordenes.Recibir"; justificacion="Auditoría" } $hEst` y `Post "/api/solicitudes-permiso/$($s.id)/rechazar" @{ motivo="No corresponde" } $hAdm` | `SolicitudPermiso.Rechazar`; `"estado":"Pendiente"` → `"estado":"Rechazada"` con el `motivo` |
+| 3 | Subir un documento (RF-AUD-03) | `Set-Content factura.txt "Factura de prueba"` y `$doc = curl.exe -s -X POST "$base/api/documentos" -H "Authorization: Bearer $est" -F "archivo=@factura.txt" \| ConvertFrom-Json` | `Documento.Subir`, el Estándar, `entidadId` = `$doc.id`; `{"existe":false}` → nombre, tipo, tamaño y `"eliminado":false` |
+| 4 | Eliminar el documento (RF-AUD-03) | `curl.exe -s -X DELETE "$base/api/documentos/$($doc.id)" -H "Authorization: Bearer $est"` | `Documento.Eliminar`; `"eliminado":false` → `"eliminado":true` |
+| 5 | Cambiar el rol (RF-AUD-04) | `Invoke-RestMethod -Method Put "$base/api/usuarios/$idEst/rol" -Headers $hAdm -ContentType "application/json" -Body '{"rol":"Administrador"}'` y luego lo mismo con `"Estandar"` | Dos `Usuario.CambiarRol`, el Administrador, `entidadId` = `$idEst`: `"rol":"Estandar"` → `"Administrador"` y al revés |
+| 6 | Cambiar la propia contraseña (RF-AUD-05) | `Post "/api/auth/cambiar-password" @{ contrasenaActual="<su-contraseña>"; nuevaContrasena="<otra-contraseña>" } $hEst` | `Usuario.CambiarContrasena`, el **Estándar**; `"contrasena":"Vigente"` → `"Nueva"`, `"iniciadoPor":"PropioUsuario"` |
+| 7 | Restablecimiento forzado (RF-AUD-05) | `Post "/api/usuarios/$idEst/forzar-restablecimiento" @{} $hAdm` | `Usuario.ForzarRestablecimiento`, el **Administrador**; `"Vigente"` → `"Anulada por un Administrador"`, `"iniciadoPor":"Administrador"` |
+| 8 | Restablecimiento por el propio usuario (RF-AUD-05) | Con el código del correo de `docker compose logs enviador` (el del paso 7, o uno nuevo con `POST /api/auth/recuperar`): `Invoke-RestMethod -Method Post "$base/api/auth/restablecer" -ContentType "application/json" -Body '{"codigo":"<código>","nuevaContrasena":"<nueva-contraseña>"}'` | `Usuario.RestablecerContrasena`, el **Estándar**; `"Anulada por un Administrador"` → `"Nueva"`, `"iniciadoPor":"PropioUsuario"` |
+| 9 | Desactivar y reactivar (RF-AUD-04) | `Post "/api/usuarios/$idEst/desactivar" @{} $hAdm` y `Post "/api/usuarios/$idEst/reactivar" @{} $hAdm` | `Usuario.Desactivar` (`"estado":"Activo"` → `"Desactivado"`) y `Usuario.Reactivar` (al revés) |
+
+**Sin secretos:** busca la contraseña nueva y el código en el historial. Las dos líneas deben dar `False`:
+
+```powershell
+$todo = Invoke-RestMethod "$base/api/auditoria" -Headers $hAdm | ConvertTo-Json -Depth 6
+$todo.Contains("<nueva-contraseña>"); $todo.Contains("<código>")
+```
+
+### Cómo consultar el historial (RF-AUD-07)
+
+`GET /api/auditoria` devuelve `total` (cuántos cumplen los filtros), `mostrados` (hasta 500, los más nuevos) y
+`registros`, del más nuevo al más viejo. Los filtros son opcionales y se combinan:
+
+| Filtro | Ejemplo | Resultado esperado |
+|---|---|---|
+| Ninguno | `Invoke-RestMethod "$base/api/auditoria" -Headers $hAdm` | Todos los registros |
+| Por usuario (quién actuó) | `Invoke-RestMethod "$base/api/auditoria?usuarioId=$idEst" -Headers $hAdm` | Solo los del Estándar: pasos 3, 4, 6 y 8 |
+| Por entidad | `Invoke-RestMethod "$base/api/auditoria?entidad=Documento" -Headers $hAdm` | Solo los pasos 3 y 4. Valores: `SolicitudPermiso`, `Documento`, `Usuario` |
+| Por rango de fechas | `$hoy = Get-Date -Format "yyyy-MM-dd"` y `Invoke-RestMethod "$base/api/auditoria?desde=$hoy&hasta=$hoy" -Headers $hAdm` | Todo lo de hoy. `desde` y `hasta` son `AAAA-MM-DD` en hora de RD (UTC−4) e **inclusivos**: el día de `hasta` cuenta completo |
+| Otro rango | `Invoke-RestMethod "$base/api/auditoria?desde=2025-01-01&hasta=2025-12-31" -Headers $hAdm` | `total: 0` |
+| Combinados | `Invoke-RestMethod "$base/api/auditoria?usuarioId=$idEst&entidad=Usuario&desde=$hoy&hasta=$hoy" -Headers $hAdm` | Solo los pasos 6 y 8 |
+| Como Estándar | `Invoke-RestMethod "$base/api/auditoria" -Headers $hEst` (con un login nuevo del Estándar) | `403`, también construyendo la petición a mano. Sin token: `401` |
+| Filtro inválido | `?usuarioId=abc`, `?usuarioId=0`, `?entidad=Producto`, `?desde=01/12/2026`, `desde` posterior a `hasta` | `400` con un mensaje que dice el formato correcto |
+
+### Inmutabilidad y persistencia
+
+- `Invoke-RestMethod -Method Put "$base/api/auditoria" -Headers $hAdm` da `405`. No hay rutas para modificar ni
+  borrar registros.
+- Directamente en SQL Server, el trigger también lo rechaza («El historial de auditoría no se modifica ni se borra.»):
+
+  ```powershell
+  "DELETE FROM RegistrosAuditoria WHERE Id = 1" | docker compose exec -T db bash -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $MSSQL_SA_PASSWORD -C -d Inventario -i /dev/stdin'
+  ```
+
+- **RD-09:** después de `docker compose down` (sin `-v`) y `docker compose up -d`, `GET /api/auditoria` devuelve los
+  mismos registros.
+- Después de reiniciar SQL Server, los `id` nuevos pueden saltar (por ejemplo, de 11 a 1002). Es la caché de
+  identidad de SQL Server, no registros borrados: el `total` y los registros anteriores siguen iguales.
+
+
 ## 1. Requisitos previos
 
 | Herramienta | Versión |
@@ -377,7 +474,9 @@ src/
 │  ├─ Documentos/    Manejador de documentos: Documento, ServicioDocumentos, AlmacenArchivosEnDisco
 │  ├─ Notificaciones/ Motor de notificaciones: Notificacion, ServicioNotificaciones (bandeja + correo encolado)
 │  ├─ Reportes/      RangoFechas y el reporte del Core (solicitudes por mes y estado)
-│  ├─ Datos/         CoreDbContext, RepositorioPermisosEf, RepositorioDocumentosEf + configuraciones del Core
+│  ├─ Auditoria/     Historial de auditoría: RegistroAuditoria, IAuditoria, ServicioAuditoria (consulta)
+│  ├─ Datos/         CoreDbContext (guarda la auditoría en la misma transacción), AuditoriaEf, repositorios EF
+│  │                 y configuraciones del Core
 │  └─ Comun/         IReloj (RD-11), ExcepcionControlada
 ├─ Negocio/          Dominio (Producto, Proveedor, OrdenCompra...), Estados (máquina de estados) y Servicios
 │                    (incluye ServicioCotizacionOrdenes, que usa la API externa)
@@ -386,11 +485,12 @@ src/
 │                    Externos/ClienteExchangeRateApi (API externa de tasas de cambio)
 ├─ Api/              Controladores delgados (RD-02), autenticación, filtro de roles, manejo de errores
 └─ EnviadorCorreos/  Consola independiente que envía la cola por SMTP (o la escribe en su log con CORREO_MODO=consola)
-tests/Core.Tests/    Pruebas xUnit sin levantar la API (RD-12): GestionPermisos/, Negocio/, Documentos/, ApiExterna/, Practica5/
-docs/                maquina-de-estados.md, gestion-permisos.md, pruebas.http, bitácoras
+tests/Core.Tests/    Pruebas xUnit sin levantar la API (RD-12): GestionPermisos/, Negocio/, Documentos/, ApiExterna/,
+                     Practica5/, Auditoria/ (hallazgos de la Asignación 3) e HistorialAuditoria/ (Pieza 6)
+docs/                maquina-de-estados.md, gestion-permisos.md, criterios-*.md, pruebas.http, bitácoras
 scripts/             variables.ejemplo.ps1 (para ejecutar sin Docker)
 Dockerfile, .dockerignore, docker-compose.yml, .env.example    Contenedor (sección «Contenedor»)
-AGENTS.md            Contexto para el agente al que se delegó la Práctica 5
+AGENTS.md            Contexto para el agente al que se delegan las piezas (Práctica 5 y Asignación 4)
 ```
 
 ## 3. Variables de entorno (sin Docker)
@@ -504,6 +604,7 @@ Las pruebas se ejecutan con un solo comando; ver la sección **Pruebas** más ab
 | POST | `/api/notificaciones/{id}/leer` | `Notificaciones.MarcarLeida` | Sesión (solo el destinatario) |
 | GET / PUT | `/api/notificaciones/preferencias` (`{ "correo": false }`) | `Notificaciones.Preferencias` | Sesión |
 | GET | `/api/correos` (`?estado=Pendiente\|Enviado\|Fallido`) | `Correos.Listar` | Administrador |
+| GET | `/api/auditoria` (`?usuarioId=&entidad=&desde=&hasta=`) | `Auditoria.Consultar` | Administrador |
 | GET | `/api/reportes/solicitudes-permiso?desde=&hasta=` | `Reportes.SolicitudesPermiso` | Sesión (un Estándar solo cuenta las suyas) |
 | GET | `/api/reportes/compras-por-proveedor?desde=&hasta=` | `Reportes.ComprasPorProveedor` | Sesión (un Estándar solo cuenta sus órdenes) |
 
@@ -718,7 +819,7 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `asignacion-3`: `total: 225; failed: 0` (en `practica-5` eran 195, en
+Resultado esperado en `asignacion-4`: `total: 254; failed: 0` (en `asignacion-3` eran 225, en `practica-5` 195, en
 `practica-4` 155 y en `practica-3` 119). No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
@@ -736,6 +837,12 @@ Docker, variables de entorno, internet ni levantar la API (RD-12):
 - Las **pruebas de regresión de la auditoría** (`tests/Core.Tests/Auditoria/`): una por hallazgo (H-01 a H-08 de
   `docs/bitacora-asignacion-3.md`), con el hallazgo en el nombre de la prueba y en su `Trait`. Cada una falla sobre
   el código anterior a su corrección y pasa después.
+- El **historial de auditoría** (`tests/Core.Tests/HistorialAuditoria/`) se prueba con los servicios reales sobre
+  SQLite en memoria. Hay una prueba por evento auditado (RF-AUD-02 a 05) que verifica todos los campos del registro,
+  incluidos el valor anterior y el nuevo, y que no guarda contraseñas ni códigos. Otras pruebas cubren el rechazo
+  al Estándar (RF-AUD-07), que ninguna operación expuesta modifique o borre registros (RF-AUD-06), los filtros con el
+  último día completo, que el cambio y su registro se guarden juntos o ninguno, y que un cambio que no cambia nada
+  no deje registro.
 - La **API externa** (`tests/Core.Tests/ApiExterna/`) se prueba con un manejador HTTP falso: respuesta correcta, sin
   clave, clave rechazada, API caída, tiempo agotado y respuesta inválida. No usa la red ni una clave real.
 
@@ -751,6 +858,8 @@ Filtros útiles:
 - Solo la API externa: `dotnet test --filter "FullyQualifiedName~CotizacionOrdenesTests"`
 - Solo la Práctica 5: `dotnet test --filter "FullyQualifiedName~Practica5"` (o un requisito: `--filter "Requisito=RF-NOT-10"`)
 - Solo un hallazgo de la auditoría: `dotnet test --filter "Hallazgo=H-01"` (H-01 a H-08)
+- Solo el historial de auditoría: `dotnet test --filter "FullyQualifiedName~HistorialAuditoria"` (o un requisito:
+  `--filter "Requisito=RF-AUD-05"`)
 
 ### Pruebas de la máquina de estados del negocio
 
@@ -964,9 +1073,15 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 | 26 | `fix/hallazgos-asignacion-3` | Auditoría: por cada hallazgo, un commit con la prueba que lo reproduce y otro con la corrección (H-01 a H-05) |
 | 27 | `docs/asignacion-3` | Bitácora de la auditoría y casos borde nuevos en `AGENTS.md` y en los criterios |
 | 28 | `fix/revision-final` | Revisión final de la Asignación 3: H-06 (mensajes JSON), H-07 (producto duplicado simultáneo), H-08 (transiciones simultáneas) y documentación al día |
+| 29 | `docs/contexto-auditoria` | `docs/criterios-auditoria.md` y la tarea de la Pieza 6 en `AGENTS.md`, **antes** de delegar |
+| 30 | `feat/historial-auditoria` | Historial de auditoría: registro en la misma transacción, eventos y consulta (RF-AUD-01 a 07) |
+| 31 | `test/historial-auditoria` | Pruebas del historial de auditoría |
+| 32 | `fix/auditoria-sin-cambios` | El error del agente que encontré en la revisión: no auditar un cambio que no cambia nada |
+| 33 | `docs/asignacion-4` | Sección Auditoría del README y bitácora de la Asignación 4 con el paralelo con git |
 
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con
 `practica-3-defecto-1` a `practica-3-defecto-4` (Práctica 3), **`practica-4`** (Práctica 4), **`practica-5`**
-(Práctica 5) y **`asignacion-3`** (Asignación 3).
-Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md` y `docs/bitacora-asignacion-3.md`.
+(Práctica 5), **`asignacion-3`** (Asignación 3) y **`asignacion-4`** (Asignación 4).
+Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md`, `docs/bitacora-asignacion-3.md`
+y `docs/bitacora-asignacion-4.md`.

@@ -81,6 +81,10 @@ El resultado va del más nuevo al más viejo.
 - **Cuando** lo desactiva y lo reactiva, hay un registro `Usuario.Desactivar` (`"estado":"Activo"` →
   `"estado":"Desactivado"`) y otro `Usuario.Reactivar` (al revés).
 - En los tres, `usuarioId` es el Admin y `entidadId` es A.
+- **Agregado en la revisión (error del agente, ver `docs/bitacora-asignacion-4.md`):** si no cambia nada, no hay
+  registro. Reactivar a un usuario que ya estaba activo, desactivar a uno ya desactivado o asignarle el rol que ya
+  tenía responde `200` y el historial no crece. Un registro con el valor anterior igual al nuevo es ruido que, además,
+  no se puede borrar.
 
 ### CA-AUD-05: restablecimiento de contraseña, sin secretos (RF-AUD-05)
 
@@ -97,8 +101,8 @@ El resultado va del más nuevo al más viejo.
 
 ### CA-AUD-06: el historial no se edita ni se borra (RF-AUD-06)
 
-- No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria` (`405` si se intenta), ni ninguna
-  operación en `PoliticasAcceso` para editarlo o borrarlo.
+- No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria` (`405` sobre la ruta, `404` sobre
+  `/api/auditoria/{id}`, que no existe), ni ninguna operación en `PoliticasAcceso` para editarlo o borrarlo.
 - En el código, el historial solo se agrega y se consulta. Si algo intentara modificar o borrar un registro al
   guardar, la operación falla y no se guarda nada.
 
