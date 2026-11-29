@@ -1,6 +1,6 @@
 # Stock Core: Inventario del negocio
 
-Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.**
+Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.** · **Asignación 3: auditoría de lo delegado y sus correcciones.**
 
 API en ASP.NET Core 8 + EF Core + SQL Server. Tiene registro con activación por correo, sesión con
 credencial opaca, roles, administración de usuarios, recuperación de contraseña, una cola de correos
@@ -233,6 +233,8 @@ A nadie se le notifica su propia acción (por ejemplo, un Administrador que emit
 | RF-NOT-05 | Dueño: `Post "/api/notificaciones/{id}/leer" @{} $hEst`. Otro usuario: lo mismo con `$hEst2` | Dueño: `200`, `leida: true` con `fechaLectura`, y `noLeidas` baja en 1. Otro usuario: `403` y sigue sin leer. Inexistente: `404` |
 | RF-NOT-06 | Después de cualquier evento: Admin `Invoke-RestMethod "$base/api/correos" -Headers $hAdm` y `docker compose logs enviador` | Hay un correo para el destinatario con el título de la notificación como asunto, y el enviador lo envía |
 | RF-NOT-07 | Estándar: `Invoke-RestMethod -Method Put "$base/api/notificaciones/preferencias" -Headers $hEst -ContentType "application/json" -Body '{"correo":false}'`. Luego un Admin rechaza una solicitud suya | La notificación aparece en su bandeja, pero **no** aparece ningún correo nuevo para él en `GET /api/correos`. Con `{"correo":true}` la siguiente vuelve a encolar su correo |
+| RF-NOT-07 (H-01) | El mismo `PUT` con `-Body '{}'` o con el campo mal escrito (`'{"correos":true}'`) | `400` que pide el campo `correo`; la preferencia no cambia |
+| RF-NOT-01 (H-03, H-05) | Un Administrador crea una solicitud; y dos `POST` iguales al mismo tiempo de un Estándar | El Administrador que la pidió no recibe su propio aviso. De las dos iguales, una da `201` y la otra `409`: queda una sola y un solo aviso |
 
 ### La cola de correos
 
@@ -241,7 +243,9 @@ Cada correo de la tabla `CorreosEnCola` tiene `estado` (`Pendiente`, `Enviado` o
 
 - **Máximo de intentos: 3** (variable `CORREO_MAX_INTENTOS`, por defecto 3). Si un envío falla, el correo vuelve a
   `Pendiente` con el error y se reintenta en la siguiente pasada del enviador (cada 15 s). Al tercer fallo queda
-  **`Fallido`** con su último error, ya no se intenta más y **no se borra** (RF-NOT-10).
+  **`Fallido`** con su último error, ya no se intenta más y **no se borra** (RF-NOT-10). Si se baja
+  `CORREO_MAX_INTENTOS`, los correos pendientes que ya llegaron al nuevo máximo pasan a `Fallido` en la siguiente
+  pasada (H-04).
 - **Sin duplicados (RF-NOT-12):** antes de enviar, el enviador reclama cada fila con un
   `UPDATE ... WHERE Estado = 'Pendiente'`, así dos ejecuciones nunca envían el mismo correo.
 - **Consultar la cola (RF-NOT-11):** solo el Administrador. El cuerpo no se muestra, porque lleva enlaces y códigos.
@@ -301,7 +305,8 @@ base de datos (`GROUP BY` con `COUNT` y `SUM` en la consulta de EF Core), no la 
 
 - **Rango de fechas (RF-REP-05):** `desde` y `hasta` en formato `AAAA-MM-DD`, en hora de República Dominicana
   (UTC−4). Los dos son opcionales e **inclusivos** (todo el día de `hasta` cuenta). Sin ellos, el rango es todo el
-  historial. Un formato inválido o `desde` posterior a `hasta` da `400`.
+  historial. Un formato inválido o `desde` posterior a `hasta` da `400`. `hasta=9999-12-31` significa «sin límite
+  superior» (H-02).
 - **Rol (RF-REP-04):** un Administrador ve los datos de todos. Un Estándar solo cuenta **lo suyo**: sus solicitudes
   y las órdenes que él creó. El campo `alcance` de la respuesta lo dice.
 - Sin token: `401`.
@@ -711,7 +716,8 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `practica-5`: `total: 195; failed: 0` (en `practica-4` eran 155 y en `practica-3`, 119). No hace falta SQL Server,
+Resultado esperado en `asignacion-3`: `total: 209; failed: 0` (en `practica-5` eran 195, en `practica-4` 155 y en
+`practica-3` 119). No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
 - Gestión de permisos y el módulo de negocio se prueban con repositorios en memoria y un reloj fijo
@@ -725,6 +731,9 @@ Docker, variables de entorno, internet ni levantar la API (RD-12):
   servicios y repositorios **reales** sobre SQLite en memoria (y el `ProcesadorCola` real con un envío falso que
   puede fallar siempre, como un servidor de correo apagado). Cada prueba cita su RF y sigue los criterios de
   `docs/criterios-notificaciones-reportes.md`.
+- Las **pruebas de regresión de la auditoría** (`tests/Core.Tests/Auditoria/`): una por hallazgo (H-01 a H-05 de
+  `docs/bitacora-asignacion-3.md`), con el hallazgo en el nombre de la prueba y en su `Trait`. Cada una falla sobre
+  el código anterior a su corrección y pasa en la etiqueta.
 - La **API externa** (`tests/Core.Tests/ApiExterna/`) se prueba con un manejador HTTP falso: respuesta correcta, sin
   clave, clave rechazada, API caída, tiempo agotado y respuesta inválida. No usa la red ni una clave real.
 
@@ -739,6 +748,7 @@ Filtros útiles:
 - Solo el Manejador de documentos: `dotnet test --filter "FullyQualifiedName~Documentos"`
 - Solo la API externa: `dotnet test --filter "FullyQualifiedName~CotizacionOrdenesTests"`
 - Solo la Práctica 5: `dotnet test --filter "FullyQualifiedName~Practica5"` (o un requisito: `--filter "Requisito=RF-NOT-10"`)
+- Solo un hallazgo de la auditoría: `dotnet test --filter "Hallazgo=H-01"` (H-01 a H-05)
 
 ### Pruebas de la máquina de estados del negocio
 
@@ -948,9 +958,11 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 | 23 | `feat/reportes` | Reportes agregados del Core y del negocio (RF-REP-01 a 05) |
 | 24 | `test/practica-5` | Pruebas de notificaciones, cola y reportes |
 | 25 | `docs/practica-5` | Secciones Notificaciones y Reportes |
+| 26 | `fix/hallazgos-asignacion-3` | Auditoría: por cada hallazgo, un commit con la prueba que lo reproduce y otro con la corrección (H-01 a H-05) |
+| 27 | `docs/asignacion-3` | Bitácora de la auditoría y casos borde nuevos en `AGENTS.md` y en los criterios |
 
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con
-`practica-3-defecto-1` a `practica-3-defecto-4` (Práctica 3), **`practica-4`** (Práctica 4) y **`practica-5`**
-(Práctica 5).
-Bitácoras con el agente: `docs/bitacora-asignacion-1.md` y `docs/bitacora-asignacion-2.md`.
+`practica-3-defecto-1` a `practica-3-defecto-4` (Práctica 3), **`practica-4`** (Práctica 4), **`practica-5`**
+(Práctica 5) y **`asignacion-3`** (Asignación 3).
+Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md` y `docs/bitacora-asignacion-3.md`.
