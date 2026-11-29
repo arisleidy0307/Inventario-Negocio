@@ -29,7 +29,7 @@ var opciones = new OpcionesCore
 };
 builder.Services.AgregarCore(opciones);
 
-builder.Services.AddControllers();
+builder.Services.AgregarControladores();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
