@@ -40,9 +40,21 @@ public class H06MensajesJsonTests
         await lector.ReadAsync(new InputFormatterContext(http, "req", estado, metadatos,
             (flujo, codificacion) => new StreamReader(flujo, codificacion)));
 
+        // Después de leer el cuerpo, MVC valida el parámetro: como no se pudo leer, queda nulo y agrega
+        // «The req field is required.» con el nombre del parámetro del controlador.
+        var accion = new ActionDescriptor
+        {
+            Parameters = new List<ParameterDescriptor>
+            {
+                new() { Name = "req", ParameterType = typeof(T), BindingInfo = new BindingInfo { BindingSource = BindingSource.Body } }
+            }
+        };
+        if (!estado.IsValid)
+            estado.AddModelError("req", "The req field is required.");
+
         // La misma fábrica que arma el 400 automático de los controladores con [ApiController]
         var fabrica = proveedor.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value.InvalidModelStateResponseFactory;
-        var resultado = (ObjectResult)fabrica(new ActionContext(http, new RouteData(), new ActionDescriptor(), estado));
+        var resultado = (ObjectResult)fabrica(new ActionContext(http, new RouteData(), accion, estado));
         return JsonSerializer.Serialize(resultado.Value, resultado.Value!.GetType());
     }
 
@@ -92,5 +104,23 @@ public class H06MensajesJsonTests
         Assert.Equal(400, json.RootElement.GetProperty("status").GetInt32());
         var errores = json.RootElement.GetProperty("errors").GetProperty("$.correo");
         Assert.Equal("El valor no tiene el tipo esperado para este campo.", errores[0].GetString());
+    }
+
+    [Trait("Hallazgo", "H-06")]
+    [Fact]
+    public async Task Preferencias_TipoInvalido_NoAgregaElErrorDelParametroInterno_H06()
+    {
+        // Preparar: la segunda parte de H-06, vista contra la API levantada: además del campo, el 400 decía
+        // «The req field is required.», con el nombre del parámetro del controlador
+        var cuerpo = """{"correo":"hola"}""";
+
+        // Actuar
+        var respuesta = await RespuestaAlCuerpoAsync<PreferenciasNotificacionesRequest>(cuerpo);
+
+        // Verificar: solo queda el error del campo que está mal
+        using var json = JsonDocument.Parse(respuesta);
+        var errores = json.RootElement.GetProperty("errors");
+        Assert.False(errores.TryGetProperty("req", out _));
+        Assert.True(errores.TryGetProperty("$.correo", out _));
     }
 }
