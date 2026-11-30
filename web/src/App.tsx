@@ -5,10 +5,12 @@ import { RecuperarContrasena } from './paginas/acceso/RecuperarContrasena'
 import { ReenviarActivacion } from './paginas/acceso/ReenviarActivacion'
 import { Registro } from './paginas/acceso/Registro'
 import { RestablecerContrasena } from './paginas/acceso/RestablecerContrasena'
+import { PaginaDocumentos } from './paginas/documentos/PaginaDocumentos'
 import { Panel } from './paginas/inicio/Panel'
 import { DetalleOrden } from './paginas/ordenes/DetalleOrden'
 import { PaginaOrdenes } from './paginas/ordenes/PaginaOrdenes'
 import { NoEncontrada } from './paginas/NoEncontrada'
+import { PaginaNotificaciones } from './paginas/notificaciones/PaginaNotificaciones'
 import { Perfil } from './paginas/perfil/Perfil'
 import { PaginaProductos } from './paginas/productos/PaginaProductos'
 import { PaginaProveedores } from './paginas/proveedores/PaginaProveedores'
@@ -40,6 +42,8 @@ export function App() {
         <Route path="proveedores" element={<PaginaProveedores />} />
         <Route path="ordenes" element={<PaginaOrdenes />} />
         <Route path="ordenes/:id" element={<DetalleOrden />} />
+        <Route path="notificaciones" element={<PaginaNotificaciones />} />
+        <Route path="documentos" element={<PaginaDocumentos />} />
         <Route path="solicitudes" element={<MisSolicitudes />} />
         <Route path="perfil" element={<Perfil />} />
         <Route
