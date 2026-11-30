@@ -1,45 +1,200 @@
-.fondo {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
+/* Dos columnas a pantalla completa en la PC; una sola en el teléfono. */
+.pantalla {
+  display: grid;
+  grid-template-columns: minmax(360px, 5fr) 7fr;
   min-height: 100vh;
-  padding: 10vh var(--espacio-4) var(--espacio-6);
   font-size: 15px;
 }
 
-.tarjeta {
+/* ---- Columna izquierda: qué es el sistema ---- */
+.presentacion {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-4);
-  width: 100%;
-  max-width: 400px;
-  padding: var(--espacio-6);
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-grande);
+  justify-content: space-between;
+  gap: var(--espacio-6);
+  padding: var(--espacio-6) 48px;
+  background: var(--color-menu-fondo);
+  color: var(--color-menu-texto);
 }
 
 .marca {
+  font-size: 18px;
   font-weight: 600;
-  color: var(--color-acento);
+  letter-spacing: 0.2px;
+  color: var(--color-sobre-acento);
+}
+
+/* Raya corta en el color de acento junto a la marca, la misma que marca la sección activa del menú */
+.marca::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  margin-right: var(--espacio-3);
+  vertical-align: -3px;
+  background: var(--color-acento-claro);
+}
+
+.contenidoPresentacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  max-width: 440px;
+}
+
+.lema {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-sobre-acento);
+}
+
+.descripcion {
+  line-height: 1.6;
+}
+
+.ciclo {
+  display: flex;
+  margin: 0;
+  padding: var(--espacio-4) 0;
+  border-top: 1px solid var(--color-menu-separador);
+  border-bottom: 1px solid var(--color-menu-separador);
+  list-style: none;
+  font-size: 13px;
+}
+
+.ciclo li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+/* La raya que une cada estado con el siguiente */
+.ciclo li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  right: 4px;
+  height: 2px;
+  background: var(--color-menu-separador);
+}
+
+.punto {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-acento-claro);
+  border-radius: 50%;
+}
+
+.ciclo li:last-child .punto {
+  background: var(--color-acento-claro);
+}
+
+.modulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  margin: 0;
+}
+
+.modulos dt {
+  font-weight: 600;
+  color: var(--color-sobre-acento);
+}
+
+.modulos dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.creditos {
+  font-size: var(--texto-pequeno);
+  color: var(--color-menu-grupo);
+}
+
+/* ---- Columna derecha: el formulario ---- */
+.zonaFormulario {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-6) var(--espacio-5);
+  background: var(--color-superficie);
+}
+
+.columnaFormulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  width: 100%;
+  max-width: 400px;
+}
+
+.marcaMovil {
+  display: none;
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
 }
 
 .titulo {
-  margin-top: calc(-1 * var(--espacio-2));
-  font-size: 20px;
+  font-size: 24px;
+}
+
+.subtitulo {
+  color: var(--color-texto-secundario);
+}
+
+/* Controles un poco más altos que dentro de la aplicación: es la primera pantalla y se usa con calma */
+.columnaFormulario :global(input:not([type='checkbox']):not([type='file'])),
+.columnaFormulario :global(select) {
+  height: 40px;
+}
+
+.columnaFormulario :global(button[type='submit']) {
+  height: 40px;
+  font-size: 15px;
 }
 
 .pie {
   display: flex;
-  flex-direction: column;
-  gap: var(--espacio-2);
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-5);
   padding-top: var(--espacio-4);
   border-top: 1px solid var(--color-borde);
   font-size: var(--texto-base);
 }
 
-@media (max-width: 480px) {
-  .tarjeta {
+@media (max-width: 900px) {
+  .pantalla {
+    grid-template-columns: 1fr;
+  }
+
+  .presentacion {
+    display: none;
+  }
+
+  .zonaFormulario {
+    align-items: flex-start;
     padding: var(--espacio-5) var(--espacio-4);
+    background: var(--color-fondo);
+  }
+
+  .columnaFormulario {
+    padding: var(--espacio-5);
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-grande);
+  }
+
+  .marcaMovil {
+    display: block;
+    font-weight: 600;
+    color: var(--color-acento);
   }
 }

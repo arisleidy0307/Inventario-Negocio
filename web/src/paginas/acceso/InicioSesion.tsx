@@ -42,7 +42,7 @@ export function InicioSesion() {
   const general = mensajeGeneral(['correo', 'contrasena'])
 
   return (
-    <MarcoPublico titulo="Iniciar sesión" pie={<EnlacesAcceso destinos={['registro', 'recuperar', 'reenviar']} />}>
+    <MarcoPublico titulo="Iniciar sesión" subtitulo="Entra con el correo y la contraseña de tu cuenta." pie={<EnlacesAcceso destinos={['registro', 'recuperar', 'reenviar']} />}>
       {avisoPrevio && !general && <Aviso tipo="info">{avisoPrevio}</Aviso>}
       {general && <Aviso tipo="error">{general}</Aviso>}
       <form className={formulario.formulario} onSubmit={alEnviar} noValidate>

@@ -14,6 +14,8 @@
   --color-acento: #1f6f66;
   --color-acento-oscuro: #175750;
   --color-acento-suave: #e6f1ef;
+  /* El acento sobre fondos oscuros (menú y presentación del acceso) */
+  --color-acento-claro: #5fb0a6;
   --color-sobre-acento: #ffffff;
 
   /* Estados: tonos apagados */
