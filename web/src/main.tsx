@@ -8,7 +8,8 @@ import './estilos/base.css'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Adelanta el comportamiento de React Router 7 y quita sus avisos en la consola */}
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ProveedorSesion>
         <App />
       </ProveedorSesion>
