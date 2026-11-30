@@ -13,13 +13,17 @@ estas reglas, **detente y pregúntame**; no decidas por tu cuenta.
   - Manejador de documentos.
   - Una **cola de correos** con un proceso enviador independiente.
   - Motor de notificaciones y reportes con agregación (Práctica 5).
+  - Historial de auditoría (Asignación 4).
 - **Negocio**: productos, proveedores y órdenes de compra con su máquina de estados
   (Borrador → Emitida → Recibida, y Cancelada). Además, la cotización de órdenes con una API externa de tasas de cambio.
 
-La tarea que te delego ahora es la **Pieza 6 del Core: el historial de auditoría** (quién cambió qué, cuándo y
-qué había antes). Lo que debe cumplir está en **`docs/criterios-auditoria.md`**: tu trabajo se acepta solo si
-cumple cada criterio de ese archivo, y yo los compruebo uno por uno. Las piezas anteriores (notificaciones, cola
-y reportes) siguen con sus criterios en `docs/criterios-notificaciones-reportes.md` y no deben romperse.
+Además, una **interfaz web** (`web/`) que consume la API (sección «Interfaz web», abajo).
+
+La última tarea que delegué fue esa interfaz y la integración final (proyecto final, `docs/bitacora-proyecto-final.md`).
+Antes, en la Asignación 4, delegué la **Pieza 6 del Core: el historial de auditoría** (quién cambió qué, cuándo y qué
+había antes), con sus criterios en **`docs/criterios-auditoria.md`**; siguen valiendo y yo los compruebo uno por uno.
+Las piezas anteriores (notificaciones, cola y reportes) siguen con sus criterios en
+`docs/criterios-notificaciones-reportes.md` y no deben romperse.
 
 Lo que espero del diseño de la auditoría:
 
@@ -38,7 +42,8 @@ Lo que espero del diseño de la auditoría:
 | Framework | .NET 8 (`net8.0`), ASP.NET Core Web API con controladores |
 | Datos | EF Core 8.0.8 sobre SQL Server. Migraciones en `src/Datos/Migraciones`; la API las aplica sola al arrancar |
 | Pruebas | xUnit 2.9 en `tests/Core.Tests`; SQLite en memoria solo para pruebas de integración |
-| Contenedores | Docker Compose: servicios `db` (SQL Server), `api` y `enviador` |
+| Contenedores | Docker Compose: servicios `db` (SQL Server), `api`, `enviador` y `web` (nginx con la interfaz) |
+| Interfaz web | React 18 + TypeScript + Vite en `web/`; Vitest y Testing Library; ESLint |
 
 ## Estructura
 
@@ -49,6 +54,7 @@ src/Datos/           AppDbContext (Core + Negocio), repositorios EF, migraciones
 src/Api/             Controladores delgados, autenticación, filtro [RequiereOperacion], manejo de errores
 src/EnviadorCorreos/ Proceso independiente que envía la cola
 tests/Core.Tests/    Pruebas (una carpeta por pieza)
+web/                 Interfaz web: src/api (cliente), src/sesion, src/paginas, src/componentes; Dockerfile y nginx.conf
 ```
 
 ## Cómo correrlo
@@ -60,7 +66,8 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La API responde en **http://localhost:5001** (Swagger en `/swagger`). Los correos, con `CORREO_MODO=consola`, se
+La interfaz queda en **http://localhost:8080** (`WEB_PUERTO` en `.env` si ese puerto está ocupado) y la API en
+**http://localhost:5001** (Swagger en `/swagger`). Los correos, con `CORREO_MODO=consola`, se
 leen con `docker compose logs enviador`. Sin Docker, ver la sección «4. Ejecutar sin Docker» del README.
 
 **Los comandos que me des son para PowerShell 5.1 en Windows**, no para bash: evita comillas dobles dentro de un
@@ -104,6 +111,29 @@ Cada comportamiento nuevo lleva su prueba.
 - **Commits**: uno por cambio coherente, con el formato `tipo(RF-XX-NN): descripción en español`
   (`feat`, `fix`, `test`, `refactor`, `docs`, `build`). Para un hallazgo, `test(H-NN)` y `fix(H-NN)`. Una rama por
   funcionalidad.
+
+## Interfaz web
+
+- **Dónde vive:** `web/`. El cliente de la API está en `web/src/api/cliente.ts`, la sesión en `web/src/sesion/` y
+  cada pantalla en `web/src/paginas/`. En Docker la sirve nginx, que reenvía `/api` al servicio `api`.
+- **Cómo se corre en desarrollo:** con la API levantada en Docker, `cd web`, `npm install` y `npm run dev`
+  (http://localhost:5173; Vite reenvía `/api` a `http://localhost:5001`).
+- **Cómo se prueba:** en `web/`, `npm run lint`, `npm test -- --run` y `npm run build`, además de `dotnet test` en la
+  raíz. GitHub Actions corre los dos.
+- **No dupliques lógica (RD-02).** Las reglas (máquinas de estados, permisos, validaciones, cálculos) están en la API.
+  La interfaz solo decide qué mostrar: `puede()` en `web/src/sesion/permisos.ts` es un espejo de `PoliticasAcceso`
+  para mostrar u ocultar, y si cambia una exigencia en el backend se cambia ahí también. Si la API responde `403` o
+  `409`, se muestra su mensaje; nunca un error crudo, una traza ni un JSON (RD-08).
+- **Fechas y montos** solo con `web/src/utilidades/formato.ts` (hora de RD, DOP). Los nombres legibles, en
+  `etiquetas.ts`.
+- **Estilo visual:** sobrio, como un sistema administrativo. Colores y espacios solo con las variables de
+  `web/src/estilos/variables.css`; un CSS Module por componente; sin degradados, emojis, sombras grandes ni frases de
+  relleno. Los hooks empiezan con `use` (lo exige React) y el resto del nombre va en español.
+- **Antes de entregar, pruébalo en el navegador** contra la API levantada, con el caso bueno y el malo, como
+  Administrador y como Estándar. Que las pruebas pasen no basta.
+- **No cambies de rama con el servidor de desarrollo levantado.** Si los archivos desaparecen un momento, Vite se
+  reinicia sin su configuración y deja de reenviar `/api` (pasó en el proyecto final). Después de cambiar de rama,
+  vuelve a probar el inicio de sesión.
 
 ## Restricciones
 
