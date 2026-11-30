@@ -72,6 +72,11 @@ textarea {
   white-space: nowrap;
 }
 
+.fecha {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .texto-secundario {
   color: var(--color-texto-secundario);
 }

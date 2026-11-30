@@ -1,0 +1,53 @@
+.contenedor {
+  overflow-x: auto;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-grande);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla th,
+.tabla td {
+  height: 40px;
+  padding: var(--espacio-2) var(--espacio-3);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabla th {
+  background: var(--color-superficie-suave);
+  border-bottom: 1px solid var(--color-borde);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+.tabla td {
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabla tbody tr:hover td {
+  background: var(--color-superficie-suave);
+}
+
+.tabla tfoot td {
+  border-top: 1px solid var(--color-borde-fuerte);
+  border-bottom: none;
+  font-weight: 600;
+}
+
+/* Gana a la alineación izquierda de arriba: montos y cantidades van a la derecha. */
+.tabla :global(.numero) {
+  text-align: right;
+}

@@ -41,6 +41,7 @@
   --color-menu-resalte: rgb(255 255 255 / 0.07);
   --color-menu-separador: rgb(255 255 255 / 0.08);
   --color-velo: rgb(29 35 41 / 0.35);
+  --color-sombra: rgb(29 35 41 / 0.12);
 
   /* Espacios (escala de 4/8 px) */
   --espacio-1: 4px;

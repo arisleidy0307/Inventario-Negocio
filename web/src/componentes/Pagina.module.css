@@ -1,0 +1,25 @@
+/* Columna de bloques de una página: avisos, barra de acciones y la tabla. */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.notaFila {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.accionesFila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+}
+
+.recortado {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
