@@ -1,0 +1,28 @@
+.filaCambio td {
+  background: var(--color-superficie-suave);
+}
+
+.cambios {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: var(--espacio-1) 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo {
+  color: var(--color-texto-secundario);
+}
+
+.antes {
+  color: var(--color-error);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-error-borde);
+}
+
+.despues {
+  color: var(--color-exito);
+  font-weight: 600;
+}
