@@ -1,0 +1,64 @@
+/* Colores, espacios y tipografía de toda la interfaz. Los componentes usan solo estas variables. */
+:root {
+  /* Superficies y texto */
+  --color-fondo: #f4f5f7;
+  --color-superficie: #ffffff;
+  --color-superficie-suave: #f8f9fa;
+  --color-borde: #dcdfe4;
+  --color-borde-fuerte: #c3c8cf;
+  --color-texto: #1d2329;
+  --color-texto-secundario: #5b6470;
+  --color-texto-tenue: #828a95;
+
+  /* Acento: verde azulado oscuro. Botón principal, enlaces y elemento activo del menú */
+  --color-acento: #1f6f66;
+  --color-acento-oscuro: #175750;
+  --color-acento-suave: #e6f1ef;
+  --color-sobre-acento: #ffffff;
+
+  /* Estados: tonos apagados */
+  --color-exito: #2f6b3a;
+  --color-exito-fondo: #e7f2e9;
+  --color-aviso: #8a5a00;
+  --color-aviso-fondo: #fbf1dc;
+  --color-error: #a63a2b;
+  --color-error-fondo: #f8e7e4;
+  --color-info: #2b5a8a;
+  --color-info-fondo: #e6eef7;
+  --color-neutro: #4f5660;
+  --color-neutro-fondo: #eceef1;
+  /* Bordes de las insignias de estado */
+  --color-exito-borde: #bfd9c4;
+  --color-aviso-borde: #ecd3a1;
+  --color-error-borde: #e6c0b9;
+  --color-info-borde: #bcd0e6;
+  --color-neutro-borde: #cfd3d9;
+
+  /* Menú lateral */
+  --color-menu-fondo: #1d2329;
+  --color-menu-texto: #c9ced5;
+  --color-menu-grupo: #7f8893;
+  --color-menu-resalte: rgb(255 255 255 / 0.07);
+  --color-menu-separador: rgb(255 255 255 / 0.08);
+  --color-velo: rgb(29 35 41 / 0.35);
+
+  /* Espacios (escala de 4/8 px) */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+
+  --radio: 4px;
+  --radio-grande: 6px;
+
+  --fuente: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --texto-base: 14px;
+  --texto-pequeno: 12px;
+  --texto-titulo: 18px;
+
+  --ancho-menu: 232px;
+  --alto-barra: 56px;
+  --ancho-contenido: 1200px;
+}

@@ -1,0 +1,55 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.etiqueta {
+  font-weight: 600;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+.control {
+  width: 100%;
+  height: 34px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.control:focus-visible {
+  outline: none;
+  border-color: var(--color-acento);
+  box-shadow: 0 0 0 2px var(--color-acento-suave);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.control:disabled {
+  background: var(--color-superficie-suave);
+  color: var(--color-texto-secundario);
+}
+
+.area {
+  height: auto;
+  min-height: 80px;
+  padding: var(--espacio-2) var(--espacio-3);
+  resize: vertical;
+}
+
+.ayuda {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.error {
+  font-size: var(--texto-pequeno);
+  color: var(--color-error);
+}

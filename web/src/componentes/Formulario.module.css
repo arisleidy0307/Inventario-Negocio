@@ -1,0 +1,16 @@
+/* Disposición común de los formularios: campos apilados y botones al final, el principal a la derecha. */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+}
+
+.accionesAncho button {
+  width: 100%;
+}

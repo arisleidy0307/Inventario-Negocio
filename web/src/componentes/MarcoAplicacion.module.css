@@ -1,0 +1,34 @@
+.marco {
+  min-height: 100vh;
+}
+
+.principal {
+  margin-left: var(--ancho-menu);
+}
+
+.contenido {
+  max-width: var(--ancho-contenido);
+  padding: var(--espacio-5);
+}
+
+.velo {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .principal {
+    margin-left: 0;
+  }
+
+  .contenido {
+    padding: var(--espacio-4);
+  }
+
+  .velo {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: block;
+    background: var(--color-velo);
+  }
+}

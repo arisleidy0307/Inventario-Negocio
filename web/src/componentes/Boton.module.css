@@ -1,0 +1,65 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  height: 34px;
+  padding: 0 var(--espacio-4);
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pequeno {
+  height: 28px;
+  padding: 0 var(--espacio-3);
+  font-size: var(--texto-pequeno);
+}
+
+.principal {
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+}
+
+.principal:hover:not(:disabled) {
+  background: var(--color-acento-oscuro);
+}
+
+.secundario {
+  background: var(--color-superficie);
+  border-color: var(--color-borde-fuerte);
+  color: var(--color-texto);
+}
+
+.secundario:hover:not(:disabled) {
+  background: var(--color-superficie-suave);
+}
+
+.peligro {
+  background: var(--color-superficie);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.peligro:hover:not(:disabled) {
+  background: var(--color-error-fondo);
+}
+
+.enlace {
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--color-acento);
+  font-weight: 400;
+}
+
+.enlace:hover:not(:disabled) {
+  text-decoration: underline;
+}

@@ -1,0 +1,40 @@
+.insignia {
+  display: inline-block;
+  padding: 1px var(--espacio-2);
+  border: 1px solid;
+  border-radius: var(--radio);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.neutro {
+  background: var(--color-neutro-fondo);
+  border-color: var(--color-neutro-borde);
+  color: var(--color-neutro);
+}
+
+.info {
+  background: var(--color-info-fondo);
+  border-color: var(--color-info-borde);
+  color: var(--color-info);
+}
+
+.exito {
+  background: var(--color-exito-fondo);
+  border-color: var(--color-exito-borde);
+  color: var(--color-exito);
+}
+
+.aviso {
+  background: var(--color-aviso-fondo);
+  border-color: var(--color-aviso-borde);
+  color: var(--color-aviso);
+}
+
+.error {
+  background: var(--color-error-fondo);
+  border-color: var(--color-error-borde);
+  color: var(--color-error);
+}
