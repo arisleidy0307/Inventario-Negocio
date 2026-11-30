@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.tsbuildinfo
+# Caché del servidor de desarrollo de Vite
+.vite/
