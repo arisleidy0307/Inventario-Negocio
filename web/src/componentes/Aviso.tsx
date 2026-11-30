@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import estilos from './Aviso.module.css'
 
@@ -11,11 +11,17 @@ interface Props {
 }
 
 export function Aviso({ tipo, children, onCerrar, duracion }: Props) {
+  // La función puede cambiar en cada render del padre; el plazo se cuenta una sola vez.
+  const alCerrar = useRef(onCerrar)
   useEffect(() => {
-    if (!duracion || !onCerrar) return
-    const temporizador = setTimeout(onCerrar, duracion)
+    alCerrar.current = onCerrar
+  }, [onCerrar])
+
+  useEffect(() => {
+    if (!duracion) return
+    const temporizador = setTimeout(() => alCerrar.current?.(), duracion)
     return () => clearTimeout(temporizador)
-  }, [duracion, onCerrar])
+  }, [duracion])
 
   return (
     <div className={`${estilos.caja} ${estilos[tipo]}`} role={tipo === 'error' ? 'alert' : 'status'}>

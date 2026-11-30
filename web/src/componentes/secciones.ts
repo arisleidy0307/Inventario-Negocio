@@ -11,6 +11,7 @@ export interface Seccion {
 // Fuente única del menú lateral y del título de la barra superior.
 export const SECCIONES: Seccion[] = [
   { titulo: 'Inicio', ruta: '/', grupo: null },
+  { titulo: 'Perfil', ruta: '/perfil', grupo: 'Mi cuenta' },
 ]
 
 /** La sección de una ruta: la de prefijo más largo (`/ordenes/12` → Órdenes de compra). */

@@ -7,6 +7,7 @@ import { MarcoPublico } from '../../componentes/MarcoPublico'
 import formulario from '../../componentes/Formulario.module.css'
 import { useSesion } from '../../sesion/contexto'
 import { useEnvio } from '../../utilidades/useEnvio'
+import { EnlacesAcceso } from './EnlacesAcceso'
 
 interface EstadoNavegacion {
   desde?: string
@@ -41,7 +42,7 @@ export function InicioSesion() {
   const general = mensajeGeneral(['correo', 'contrasena'])
 
   return (
-    <MarcoPublico titulo="Iniciar sesión">
+    <MarcoPublico titulo="Iniciar sesión" pie={<EnlacesAcceso destinos={['registro', 'recuperar', 'reenviar']} />}>
       {avisoPrevio && !general && <Aviso tipo="info">{avisoPrevio}</Aviso>}
       {general && <Aviso tipo="error">{general}</Aviso>}
       <form className={formulario.formulario} onSubmit={alEnviar} noValidate>
