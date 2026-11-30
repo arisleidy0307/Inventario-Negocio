@@ -50,3 +50,6 @@ export const nombreEntidad = (entidad: string) => ENTIDADES_AUDITADAS[entidad] ?
 export const nombreMovimiento = (tipo: string) => TIPOS_MOVIMIENTO[tipo] ?? tipo
 
 export const ENTIDADES_AUDITORIA = Object.keys(ENTIDADES_AUDITADAS)
+
+/** Ayuda junto al campo de contraseña nueva. La regla la valida la API (PoliticaContrasena). */
+export const AYUDA_CONTRASENA = 'Al menos 8 caracteres, con letras y números.'
