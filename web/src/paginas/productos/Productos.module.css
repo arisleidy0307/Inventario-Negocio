@@ -1,0 +1,5 @@
+/* Un producto sin existencias se nota en la lista. */
+.sinStock {
+  color: var(--color-error);
+  font-weight: 600;
+}
