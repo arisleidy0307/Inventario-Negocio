@@ -11,6 +11,9 @@ export interface Seccion {
 // Fuente única del menú lateral y del título de la barra superior.
 export const SECCIONES: Seccion[] = [
   { titulo: 'Inicio', ruta: '/', grupo: null },
+  { titulo: 'Productos', ruta: '/productos', grupo: 'Inventario' },
+  { titulo: 'Proveedores', ruta: '/proveedores', grupo: 'Inventario' },
+  { titulo: 'Órdenes de compra', ruta: '/ordenes', grupo: 'Inventario' },
   { titulo: 'Mis solicitudes de permiso', ruta: '/solicitudes', grupo: 'Mi cuenta' },
   { titulo: 'Perfil', ruta: '/perfil', grupo: 'Mi cuenta' },
   { titulo: 'Usuarios', ruta: '/usuarios', grupo: 'Administración', operacion: 'Usuarios.Listar' },
