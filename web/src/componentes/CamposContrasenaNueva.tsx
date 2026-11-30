@@ -1,5 +1,5 @@
 import { AYUDA_CONTRASENA } from '../utilidades/etiquetas'
-import { Campo, Entrada } from './Campo'
+import { Campo, Entrada, EntradaContrasena } from './Campo'
 
 interface Props {
   /** Errores de la API para la contraseña nueva (el campo se llama distinto en cada operación). */
@@ -26,9 +26,8 @@ export function CamposContrasenaNueva({
   return (
     <>
       <Campo id="contrasena-nueva" etiqueta={etiqueta} error={errores} ayuda={AYUDA_CONTRASENA}>
-        <Entrada
+        <EntradaContrasena
           id="contrasena-nueva"
-          type="password"
           autoComplete="new-password"
           value={contrasena}
           onChange={(e) => onContrasena(e.target.value)}
