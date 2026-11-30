@@ -1,0 +1,5 @@
+# Lo que no se copia a la imagen de la interfaz: se instala y se compila dentro.
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo

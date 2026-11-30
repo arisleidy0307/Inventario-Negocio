@@ -1,4 +1,5 @@
 # Stock Core completo con un solo comando:   docker compose up --build
+# La interfaz queda en http://localhost:8080 y la API (con Swagger) en http://localhost:5001.
 # Antes, copia .env.example a .env. Los valores (contraseñas, la clave de la API externa) se leen de .env,
 # que no se versiona; este archivo solo tiene referencias ${...} (RD-10).
 name: stockcore
@@ -21,7 +22,7 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  # La API. Es el ÚNICO servicio que publica un puerto: http://localhost:5001
+  # La API: http://localhost:5001 (Swagger en /swagger). La interfaz web la usa a través del servicio «web».
   api:
     build: .
     depends_on:
@@ -66,6 +67,16 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_SSL: ${SMTP_SSL:-true}
+    restart: unless-stopped
+
+  # La interfaz web: nginx con la aplicación compilada; reenvía /api al servicio api. http://localhost:8080
+  # WEB_PUERTO (opcional en .env) cambia el puerto del equipo si el 8080 ya está ocupado.
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PUERTO:-8080}:80"
     restart: unless-stopped
 
 volumes:
