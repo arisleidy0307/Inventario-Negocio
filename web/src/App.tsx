@@ -8,6 +8,9 @@ import { RestablecerContrasena } from './paginas/acceso/RestablecerContrasena'
 import { Panel } from './paginas/inicio/Panel'
 import { NoEncontrada } from './paginas/NoEncontrada'
 import { Perfil } from './paginas/perfil/Perfil'
+import { MisSolicitudes } from './paginas/solicitudes/MisSolicitudes'
+import { SolicitudesPendientes } from './paginas/solicitudes/SolicitudesPendientes'
+import { PaginaUsuarios } from './paginas/usuarios/PaginaUsuarios'
 import { RutaProtegida } from './sesion/RutaProtegida'
 
 export function App() {
@@ -29,7 +32,24 @@ export function App() {
         }
       >
         <Route index element={<Panel />} />
+        <Route path="solicitudes" element={<MisSolicitudes />} />
         <Route path="perfil" element={<Perfil />} />
+        <Route
+          path="usuarios"
+          element={
+            <RutaProtegida operacion="Usuarios.Listar">
+              <PaginaUsuarios />
+            </RutaProtegida>
+          }
+        />
+        <Route
+          path="solicitudes/pendientes"
+          element={
+            <RutaProtegida operacion="Permisos.ListarPendientes">
+              <SolicitudesPendientes />
+            </RutaProtegida>
+          }
+        />
       </Route>
 
       <Route path="*" element={<NoEncontrada />} />
