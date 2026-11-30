@@ -5,6 +5,8 @@ import { RecuperarContrasena } from './paginas/acceso/RecuperarContrasena'
 import { ReenviarActivacion } from './paginas/acceso/ReenviarActivacion'
 import { Registro } from './paginas/acceso/Registro'
 import { RestablecerContrasena } from './paginas/acceso/RestablecerContrasena'
+import { PaginaAuditoria } from './paginas/auditoria/PaginaAuditoria'
+import { PaginaCorreos } from './paginas/correos/PaginaCorreos'
 import { PaginaDocumentos } from './paginas/documentos/PaginaDocumentos'
 import { Panel } from './paginas/inicio/Panel'
 import { DetalleOrden } from './paginas/ordenes/DetalleOrden'
@@ -14,6 +16,7 @@ import { PaginaNotificaciones } from './paginas/notificaciones/PaginaNotificacio
 import { Perfil } from './paginas/perfil/Perfil'
 import { PaginaProductos } from './paginas/productos/PaginaProductos'
 import { PaginaProveedores } from './paginas/proveedores/PaginaProveedores'
+import { PaginaReportes } from './paginas/reportes/PaginaReportes'
 import { MisSolicitudes } from './paginas/solicitudes/MisSolicitudes'
 import { SolicitudesPendientes } from './paginas/solicitudes/SolicitudesPendientes'
 import { PaginaUsuarios } from './paginas/usuarios/PaginaUsuarios'
@@ -42,6 +45,7 @@ export function App() {
         <Route path="proveedores" element={<PaginaProveedores />} />
         <Route path="ordenes" element={<PaginaOrdenes />} />
         <Route path="ordenes/:id" element={<DetalleOrden />} />
+        <Route path="reportes" element={<PaginaReportes />} />
         <Route path="notificaciones" element={<PaginaNotificaciones />} />
         <Route path="documentos" element={<PaginaDocumentos />} />
         <Route path="solicitudes" element={<MisSolicitudes />} />
@@ -59,6 +63,22 @@ export function App() {
           element={
             <RutaProtegida operacion="Permisos.ListarPendientes">
               <SolicitudesPendientes />
+            </RutaProtegida>
+          }
+        />
+        <Route
+          path="correos"
+          element={
+            <RutaProtegida operacion="Correos.Listar">
+              <PaginaCorreos />
+            </RutaProtegida>
+          }
+        />
+        <Route
+          path="auditoria"
+          element={
+            <RutaProtegida operacion="Auditoria.Consultar">
+              <PaginaAuditoria />
             </RutaProtegida>
           }
         />

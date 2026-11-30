@@ -1,0 +1,33 @@
+/* Barras horizontales hechas con CSS: el ancho es la proporción respecto al estado con más solicitudes. */
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: 110px 1fr 48px;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.etiquetaBarra {
+  display: flex;
+}
+
+.pista {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--color-neutro-fondo);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-acento);
+}

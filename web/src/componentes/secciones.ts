@@ -14,6 +14,7 @@ export const SECCIONES: Seccion[] = [
   { titulo: 'Productos', ruta: '/productos', grupo: 'Inventario' },
   { titulo: 'Proveedores', ruta: '/proveedores', grupo: 'Inventario' },
   { titulo: 'Órdenes de compra', ruta: '/ordenes', grupo: 'Inventario' },
+  { titulo: 'Reportes', ruta: '/reportes', grupo: 'Inventario' },
   { titulo: 'Notificaciones', ruta: '/notificaciones', grupo: 'Mi cuenta' },
   { titulo: 'Documentos', ruta: '/documentos', grupo: 'Mi cuenta' },
   { titulo: 'Mis solicitudes de permiso', ruta: '/solicitudes', grupo: 'Mi cuenta' },
@@ -25,6 +26,8 @@ export const SECCIONES: Seccion[] = [
     grupo: 'Administración',
     operacion: 'Permisos.ListarPendientes',
   },
+  { titulo: 'Cola de correos', ruta: '/correos', grupo: 'Administración', operacion: 'Correos.Listar' },
+  { titulo: 'Auditoría', ruta: '/auditoria', grupo: 'Administración', operacion: 'Auditoria.Consultar' },
 ]
 
 /** La sección de una ruta: la de prefijo más largo (`/ordenes/12` → Órdenes de compra). */
