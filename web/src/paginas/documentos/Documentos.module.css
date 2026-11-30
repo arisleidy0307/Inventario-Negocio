@@ -1,0 +1,27 @@
+.subir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+}
+
+.subir > div:first-child {
+  flex: 1 1 320px;
+}
+
+/* El botón se alinea con el control, que tiene la etiqueta arriba */
+.subir > button {
+  margin-top: 23px;
+}
+
+.selectorArchivo {
+  width: 100%;
+  padding: 5px var(--espacio-2);
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--color-superficie-suave);
+}
+
+.errorSubida {
+  flex: 1 1 100%;
+}
