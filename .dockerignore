@@ -30,6 +30,7 @@ scripts/variables.ps1
 **/almacen-documentos/
 
 # No hacen falta para ejecutar la aplicación
+web/
 tests/
 docs/
 scripts/
