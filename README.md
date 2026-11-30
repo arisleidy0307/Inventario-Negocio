@@ -1,12 +1,13 @@
 # Stock Core: Inventario del negocio
 
-Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.** · **Asignación 3: auditoría de lo delegado y sus correcciones.** · **Asignación 4: historial de auditoría.**
+Programación III (TDS-007), ITLA 2026-C-3. **Práctica 1: Control de acceso completo.** · **Asignación 2: Gestión de permisos y su primera suite de pruebas.** · **Práctica 2: una suite que detecta defectos.** · **Práctica 3: módulo de negocio, sus pruebas y su integración.** · **Práctica 4: tu proyecto en un contenedor, con documentos y una API externa.** · **Práctica 5: notificaciones, cola de correos y reportes, delegados al agente.** · **Asignación 3: auditoría de lo delegado y sus correcciones.** · **Asignación 4: historial de auditoría.** · **Proyecto final: interfaz web e integración.**
 
 API en ASP.NET Core 8 + EF Core + SQL Server. Tiene registro con activación por correo, sesión con
 credencial opaca, roles, administración de usuarios, recuperación de contraseña, una cola de correos
 con un enviador independiente, Gestión de permisos, un **Manejador de documentos** y el módulo de negocio de
 **inventario** (productos, proveedores y órdenes de compra con su máquina de estados), que cotiza las órdenes en otra
-moneda con una **API externa** de tasas de cambio. Todo levanta con **`docker compose up --build`**.
+moneda con una **API externa** de tasas de cambio. Desde el proyecto final tiene además una **interfaz web** (React +
+TypeScript) que cubre todas las operaciones según el rol. Todo levanta con **`docker compose up --build`**.
 
 ## Contenedor
 
@@ -24,7 +25,9 @@ docker compose up --build
 El clon queda en `main`, con la última versión. Para ver una entrega concreta, antes de `docker compose up` cambia a
 su etiqueta: `git checkout asignacion-3` (las entregas están al final de este README).
 
-- **Dirección:** la API responde en **http://localhost:5001**. Swagger: **http://localhost:5001/swagger**.
+- **Dirección:** la interfaz web queda en **http://localhost:8080** (sección **Interfaz web**). La API responde en
+  **http://localhost:5001** y Swagger en **http://localhost:5001/swagger**. Si el 8080 ya está ocupado en tu computadora,
+  pon otro puerto en `WEB_PUERTO` dentro de `.env` (por ejemplo `WEB_PUERTO=8081`).
 - **Está lista** cuando el log de `api-1` muestra `Now listening on: http://[::]:8080`. La primera vez tarda unos
   minutos: descarga las imágenes, compila y SQL Server se inicializa.
 - **Administrador inicial:** `ADMIN_EMAIL` / `ADMIN_PASSWORD` del `.env`. Con el `.env.example` tal cual:
@@ -34,12 +37,14 @@ su etiqueta: `git checkout asignacion-3` (las entregas están al final de este R
 - En segundo plano: `docker compose up --build -d` y, para ver el log, `docker compose logs -f api`.
 
 Archivos: `Dockerfile` (imagen en dos etapas: compila con el SDK de .NET 8 y ejecuta con el runtime de ASP.NET),
+`web/Dockerfile` (compila la interfaz con Node 20 y la sirve con nginx, configurado en `web/nginx.conf`),
 `.dockerignore` (deja fuera `bin/`, `obj/`, `.git/`, `.env`, pruebas y documentación), `docker-compose.yml` y
 `.env.example`.
 
 | Servicio | Qué es | Puerto del equipo |
 |---|---|---|
-| `api` | La API (imagen del `Dockerfile`) | **5001** → 8080 del contenedor. Es el único que publica un puerto |
+| `web` | La interfaz web: nginx con la aplicación compilada (imagen de `web/Dockerfile`); reenvía `/api` al servicio `api` | **8080** → 80 del contenedor (`WEB_PUERTO` para cambiarlo) |
+| `api` | La API (imagen del `Dockerfile`) | **5001** → 8080 del contenedor |
 | `db` | SQL Server 2022 | Ninguno: solo lo alcanzan `api` y `enviador`, por el nombre `db` (`Server=db,1433`) |
 | `enviador` | El Enviador de correos (misma imagen), revisando la cola cada 15 s | Ninguno |
 
@@ -65,6 +70,7 @@ referencias `${...}` a esos valores.
 | `EXCHANGE_API_KEY` | Clave de la API externa (sección **API externa**) | `tu-clave-de-exchangerate-api` |
 | `EXCHANGE_API_URL` | Dirección de la API externa; solo se cambia para simular que está caída | `https://v6.exchangerate-api.com/v6/` |
 | `ACTIVACION_MINUTOS`, `RECUPERACION_MINUTOS`, `SESION_HORAS`, `DOCUMENTOS_MAX_MB` | Opcionales | `1440`, `30`, `8`, `10` |
+| `WEB_PUERTO` | Opcional: puerto del equipo para la interfaz web | `8080` |
 
 ### Los correos dentro del contenedor
 
@@ -123,16 +129,97 @@ Todo lo demás funciona igual contra el contenedor, con `$base = "http://localho
 
 ### Revisión acumulada: dónde se prueba cada frente
 
-| Frente | Sección |
-|---|---|
-| Registro con activación por correo | 5.1 (el enlace sale en `docker compose logs enviador`) |
-| Inicio y cierre de sesión | 5.2 |
-| Un Estándar invocando una operación de Administrador: rechazo | 5.3 (RF-CA-06) y 7.2 (crear producto como Estándar: `403`) |
-| Recuperación de contraseña | 5.4 (el código sale en `docker compose logs enviador`) |
-| Gestión de permisos: crear, aprobar, rechazar y transiciones fuera de la tabla | 6.2 |
-| Módulo de negocio: una operación válida y la transición prohibida | 7.2 y 7.3 (Borrador → Recibida: `409`) |
-| Manejador de documentos: un documento sobrevive a `docker compose down` (sin `-v`) | «Los datos sobreviven a destruir los contenedores», arriba |
-| Historial de auditoría: cada evento, la consulta con cada filtro y el rechazo al Estándar | «Auditoría» |
+| Frente | Sección (con PowerShell) | En la interfaz web |
+|---|---|---|
+| Registro con activación por correo | 5.1 (el enlace sale en `docker compose logs enviador`) | «Crear cuenta»; el enlace del correo abre la página de la API «Cuenta activada» |
+| Inicio y cierre de sesión | 5.2 | «Iniciar sesión» y «Cerrar sesión» en la barra superior |
+| Un Estándar invocando una operación de Administrador: rechazo | 5.3 (RF-CA-06) y 7.2 (crear producto como Estándar: `403`) | El Estándar no ve la opción; abrir `/auditoria` a mano muestra «No tienes acceso a esta sección» y la API sigue dando `403` |
+| Recuperación de contraseña | 5.4 (el código sale en `docker compose logs enviador`) | «¿La olvidaste?» y luego «Ya tengo un código» |
+| Gestión de permisos: crear, aprobar, rechazar y transiciones fuera de la tabla | 6.2 | «Mis solicitudes de permiso» y «Solicitudes pendientes» |
+| Módulo de negocio: una operación válida y la transición prohibida | 7.2 y 7.3 (Borrador → Recibida: `409`) | «Órdenes de compra»: la orden solo ofrece las transiciones de su estado |
+| Manejador de documentos: un documento sobrevive a `docker compose down` (sin `-v`) | «Los datos sobreviven a destruir los contenedores», arriba | «Documentos» |
+| Historial de auditoría: cada evento, la consulta con cada filtro y el rechazo al Estándar | «Auditoría» | «Auditoría» (solo Administrador, solo lectura) |
+
+---
+
+## Interfaz web
+
+Proyecto final. La interfaz está en `web/` (React 18 + TypeScript + Vite, con CSS propio) y en Docker la sirve el
+servicio `web` en **http://localhost:8080**. Solo consume la API: no repite ninguna regla de negocio (RD-02). Las
+reglas, los permisos y las máquinas de estados siguen en el servidor, y si la API rechaza algo la interfaz muestra su
+mensaje. El diseño de cada pieza y las decisiones que defiendo están en
+**[`docs/diseno-componentes.md`](docs/diseno-componentes.md)**, y el recorrido de la demo en
+**[`docs/guion-demo.md`](docs/guion-demo.md)**.
+
+### Cómo entrar
+
+- **Administrador:** `ADMIN_EMAIL` / `ADMIN_PASSWORD` del `.env` (con el `.env.example` tal cual,
+  `admin@stockcore.com` / `Admin1234`).
+- **Estándar:** «Crear cuenta» con un correo cualquiera (por ejemplo `@stockcore.test`), y abrir el enlace de
+  activación que sale en `docker compose logs enviador`.
+
+La sesión se guarda en el navegador hasta que vence (`SESION_HORAS`). Cerrar sesión, cambiar la contraseña, un
+restablecimiento forzado o una desactivación la terminan: la interfaz vuelve al inicio de sesión con un aviso. Para
+probar con dos usuarios a la vez, uso una ventana normal y otra de incógnito.
+
+### Qué ve cada rol
+
+| Grupo del menú | Pantalla | Ruta | Administrador | Estándar |
+|---|---|---|---|---|
+| — | Inicio (lo pendiente, órdenes por estado, productos sin stock) | `/` | Todo, más solicitudes pendientes y correos fallidos | Lo suyo |
+| Inventario | Productos y sus movimientos | `/productos` | Ve y crea | Ve |
+| | Proveedores | `/proveedores` | Ve y crea | Ve |
+| | Órdenes de compra (lista, detalle, ciclo y cotización) | `/ordenes`, `/ordenes/:id` | Todas; emite, recibe y cancela | Las suyas; las crea y les agrega productos; recibe solo con el permiso `Ordenes.Recibir` |
+| | Reportes | `/reportes` | De todos | Solo sus datos |
+| Mi cuenta | Notificaciones (y la campana de la barra) | `/notificaciones` | Las suyas | Las suyas |
+| | Documentos | `/documentos` | Todos, con quién los subió | Los suyos |
+| | Mis solicitudes de permiso | `/solicitudes` | (su rol ya lo incluye todo) | Pide permisos y ve su estado |
+| | Perfil (cambiar contraseña, correo de notificaciones) | `/perfil` | Sí | Sí |
+| Administración | Usuarios | `/usuarios` | Cambia rol, desactiva, reactiva, fuerza el restablecimiento | Solo con el permiso `Usuarios.Listar`, en modo lectura |
+| | Solicitudes pendientes | `/solicitudes/pendientes` | Aprueba y rechaza (las propias no) | — |
+| | Cola de correos | `/correos` | Consulta | — |
+| | Auditoría | `/auditoria` | Consulta con filtros, sin editar ni borrar | — |
+
+Las páginas públicas (`/iniciar-sesion`, `/registro`, `/recuperar-contrasena`, `/restablecer-contrasena`,
+`/reenviar-activacion`) no tienen menú. Un Estándar que abre a mano una ruta de Administrador ve «No tienes acceso a
+esta sección», y la API respondería `403` de todos modos (RD-06).
+
+### Cómo probar cada pieza desde la interfaz
+
+| Pieza | Qué hacer | Qué se ve |
+|---|---|---|
+| Control de acceso | Registro con una contraseña débil y con un correo repetido; inicio de sesión antes de activar; recuperación con el código del correo | Los mensajes de la API (`400`, `409`, `403`); después de restablecer, «Contraseña actualizada…» |
+| Gestión de permisos | El Estándar pide «Recibir órdenes de compra»; el Administrador la aprueba en «Solicitudes pendientes»; otra la rechaza con motivo | El permiso aparece en el perfil del Estándar; sin motivo no se rechaza; aprobar una ya resuelta da `409` |
+| Negocio | Orden en Borrador con un producto → Emitir → Recibir | La línea de tiempo cambia; el stock sube y aparece el movimiento; Recibida y Cancelada no tienen botones |
+| Documentos | Subir, descargar y eliminar; un archivo vacío | «El archivo está vacío.»; el eliminado deja de listarse |
+| Notificaciones | Emitir una orden de un Estándar; apagar el correo en «Perfil» | La campana sube; con el correo apagado sigue llegando a la bandeja y no se encola correo |
+| Reportes | Consultar sin fechas, con el día de hoy y con 2025 | Distintos resultados; con «desde» posterior a «hasta», el `400` |
+| Auditoría | Filtrar por quién actuó, entidad y fechas; «Ver cambio» | El antes y el después campo por campo |
+
+### Ejecutar la interfaz en desarrollo
+
+Con la API levantada en Docker (`docker compose up -d`) y Node 20 o más nuevo:
+
+```powershell
+cd web
+npm install
+npm run dev
+```
+
+Queda en **http://localhost:5173** y Vite reenvía `/api` a `http://localhost:5001`. Los cambios se ven al guardar.
+
+### Pruebas de la interfaz
+
+```powershell
+cd web
+npm run lint
+npm test -- --run
+npm run build
+```
+
+Resultado esperado: 4 archivos y **17 pruebas**, sin errores de lint ni de compilación. Cubren el manejo de errores
+del cliente de la API (401, validación por campo, errores sin cuerpo, API caída), el espejo de permisos, el formato de
+fechas y montos, y los botones de la orden según su estado y el rol.
 
 ---
 
@@ -487,10 +574,17 @@ src/
 └─ EnviadorCorreos/  Consola independiente que envía la cola por SMTP (o la escribe en su log con CORREO_MODO=consola)
 tests/Core.Tests/    Pruebas xUnit sin levantar la API (RD-12): GestionPermisos/, Negocio/, Documentos/, ApiExterna/,
                      Practica5/, Auditoria/ (hallazgos de la Asignación 3) e HistorialAuditoria/ (Pieza 6)
-docs/                maquina-de-estados.md, gestion-permisos.md, criterios-*.md, pruebas.http, bitácoras
+web/                 Interfaz web (proyecto final): React + TypeScript + Vite
+├─ src/api/          Cliente de la API (errores, credencial) y un módulo por recurso
+├─ src/sesion/       Sesión con /api/auth/yo y puede(), el espejo de PoliticasAcceso para mostrar u ocultar
+├─ src/paginas/      Una carpeta por pantalla (acceso, ordenes, documentos, auditoria...)
+├─ src/componentes/  Marco con menú y barra, tabla, modal, avisos, campos
+└─ Dockerfile, nginx.conf   Imagen del servicio «web»: compila con Node y sirve con nginx
+docs/                maquina-de-estados.md, gestion-permisos.md, criterios-*.md, pruebas.http, bitácoras,
+                     diseno-componentes.md y guion-demo.md (proyecto final)
 scripts/             variables.ejemplo.ps1 (para ejecutar sin Docker)
 Dockerfile, .dockerignore, docker-compose.yml, .env.example    Contenedor (sección «Contenedor»)
-AGENTS.md            Contexto para el agente al que se delegan las piezas (Práctica 5 y Asignación 4)
+AGENTS.md            Contexto para el agente al que se delegan las piezas (Práctica 5, Asignación 4 y proyecto final)
 ```
 
 ## 3. Variables de entorno (sin Docker)
@@ -819,8 +913,10 @@ Desde un clon limpio, en la raíz del repositorio, **un solo comando** ejecuta t
 dotnet test
 ```
 
-Resultado esperado en `asignacion-4`: `total: 254; failed: 0` (en `asignacion-3` eran 225, en `practica-5` 195, en
-`practica-4` 155 y en `practica-3` 119). No hace falta SQL Server,
+Resultado esperado en el proyecto final (y en `asignacion-4`): `total: 254; failed: 0` (en `asignacion-3` eran 225,
+en `practica-5` 195, en `practica-4` 155 y en `practica-3` 119). La interfaz web tiene sus propias pruebas: en `web/`,
+`npm test -- --run` da **17 pruebas** sin fallas (sección **Interfaz web**). GitHub Actions corre las dos suites en
+cada push y pull request. No hace falta SQL Server,
 Docker, variables de entorno, internet ni levantar la API (RD-12):
 
 - Gestión de permisos y el módulo de negocio se prueban con repositorios en memoria y un reloj fijo
@@ -1078,10 +1174,21 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 | 31 | `test/historial-auditoria` | Pruebas del historial de auditoría |
 | 32 | `fix/auditoria-sin-cambios` | El error del agente que encontré en la revisión: no auditar un cambio que no cambia nada |
 | 33 | `docs/asignacion-4` | Sección Auditoría del README y bitácora de la Asignación 4 con el paralelo con git |
+| 34 | `build/web-estructura` | Interfaz web: proyecto Vite, cliente de la API, sesión, menú según el rol, inicio y cierre de sesión (RD-06, RD-08, RD-11) |
+| 35 | `feat/web-acceso` | Registro, recuperación y restablecimiento de contraseña, reenvío de la activación y perfil (RF-CA, RF-NOT-07) |
+| 36 | `feat/web-permisos` | Mis solicitudes, solicitudes pendientes y usuarios (RF-GP-01 a 07, RF-CA-08, 20) |
+| 37 | `feat/web-negocio` | Productos, proveedores y órdenes de compra con su ciclo y la cotización (RF-NEG) |
+| 38 | `feat/web-documentos-notificaciones` | Documentos, bandeja de notificaciones y campana (RF-DOC, RF-NOT-04, 05) |
+| 39 | `feat/web-reportes-administracion` | Reportes, cola de correos, auditoría y panel de inicio (RF-REP, RF-NOT-11, RF-AUD-07) |
+| 40 | `test/web` | Pruebas de la interfaz y trabajo `web` en GitHub Actions |
+| 41 | `feat/web-pantalla-acceso` | Pantalla de acceso en dos columnas para la PC y botón para ver la contraseña |
+| 42 | `build/web-contenedor` | Servicio `web` en Docker Compose con nginx (puerto 8080) |
+| 43 | `docs/proyecto-final` | README, `AGENTS.md`, diseño de componentes, guion de la demo y bitácora del proyecto final |
 
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con
 `practica-3-defecto-1` a `practica-3-defecto-4` (Práctica 3), **`practica-4`** (Práctica 4), **`practica-5`**
-(Práctica 5), **`asignacion-3`** (Asignación 3) y **`asignacion-4`** (Asignación 4).
-Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md`, `docs/bitacora-asignacion-3.md`
-y `docs/bitacora-asignacion-4.md`.
+(Práctica 5), **`asignacion-3`** (Asignación 3), **`asignacion-4`** (Asignación 4) y **`proyecto-final`** (Proyecto
+final).
+Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md`, `docs/bitacora-asignacion-3.md`,
+`docs/bitacora-asignacion-4.md` y `docs/bitacora-proyecto-final.md`.
