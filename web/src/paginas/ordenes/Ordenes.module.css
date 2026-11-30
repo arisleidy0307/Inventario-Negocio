@@ -1,0 +1,186 @@
+/* ---- Línea de tiempo del ciclo de la orden ---- */
+.lineaTiempo {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 22px;
+}
+
+/* La raya que une cada paso con el siguiente */
+.paso::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 14px;
+  right: 0;
+  height: 2px;
+  background: var(--color-borde);
+}
+
+.paso:last-child::before {
+  display: none;
+}
+
+.marca {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-borde-fuerte);
+  border-radius: 50%;
+  background: var(--color-superficie);
+}
+
+.nombrePaso {
+  font-weight: 600;
+}
+
+.fechaPaso {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.hecho .marca {
+  border-color: var(--color-acento);
+  background: var(--color-acento);
+}
+
+.hecho::before {
+  background: var(--color-acento);
+}
+
+.actual .marca {
+  border-color: var(--color-acento);
+  box-shadow: inset 0 0 0 3px var(--color-superficie);
+  background: var(--color-acento);
+}
+
+.pendiente .nombrePaso {
+  color: var(--color-texto-tenue);
+  font-weight: 400;
+}
+
+/* ---- Datos y acciones ---- */
+.datosOrden {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--espacio-2) var(--espacio-5);
+  margin: 0;
+}
+
+.datosOrden dt {
+  color: var(--color-texto-secundario);
+}
+
+.datosOrden dd {
+  margin: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.acciones > [role='status'] {
+  flex: 1 1 100%;
+}
+
+.explicacion {
+  margin-right: auto;
+  color: var(--color-texto-secundario);
+}
+
+/* ---- Agregar producto ---- */
+.formularioDetalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.camposDetalle {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(90px, 0.6fr) minmax(120px, 0.8fr) auto;
+  gap: var(--espacio-3);
+  align-items: start;
+}
+
+/* Alinea el botón con los campos, que tienen etiqueta arriba */
+.botonAgregar {
+  margin-top: 23px;
+}
+
+/* ---- Cotización ---- */
+.cotizacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.camposCotizacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-3);
+}
+
+.camposCotizacion > div {
+  min-width: 220px;
+}
+
+.resultadoCotizacion {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: var(--espacio-2) var(--espacio-5);
+  margin: 0;
+}
+
+.resultadoCotizacion dt {
+  color: var(--color-texto-secundario);
+}
+
+.resultadoCotizacion dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .camposDetalle {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .camposDetalle > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .botonAgregar {
+    margin-top: 0;
+    grid-column: 1 / -1;
+  }
+
+  .lineaTiempo {
+    flex-direction: column;
+    gap: var(--espacio-3);
+  }
+
+  .paso::before {
+    display: none;
+  }
+}
