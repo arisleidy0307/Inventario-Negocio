@@ -1,5 +1,5 @@
-# Ejecuta la suite (el mismo comando de la sección «Pruebas» del README) en un clon limpio,
-# en cada push de rama o etiqueta y en cada pull request.
+# Ejecuta las pruebas (los mismos comandos de la sección «Pruebas» del README) en un clon limpio,
+# en cada push de rama o etiqueta y en cada pull request: la API con dotnet test y la interfaz web con npm.
 name: Pruebas
 
 on:
@@ -19,3 +19,24 @@ jobs:
           dotnet-version: '8.0.x'
       - name: dotnet test
         run: dotnet test --logger "console;verbosity=normal"
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+      - name: npm ci
+        run: npm ci
+      - name: npm run lint
+        run: npm run lint
+      - name: npm test
+        run: npm test -- --run
+      - name: npm run build
+        run: npm run build
