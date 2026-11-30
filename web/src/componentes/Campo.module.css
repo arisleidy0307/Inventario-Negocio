@@ -4,8 +4,19 @@
   gap: var(--espacio-1);
 }
 
+.filaEtiqueta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
 .etiqueta {
   font-weight: 600;
+}
+
+.accion {
+  font-size: var(--texto-pequeno);
 }
 
 .opcional {
@@ -52,4 +63,32 @@
 .error {
   font-size: var(--texto-pequeno);
   color: var(--color-error);
+}
+
+/* Contraseña con el botón de verla dentro del campo */
+.conBoton {
+  position: relative;
+}
+
+.conBoton .control {
+  padding-right: 40px;
+}
+
+.botonInterno {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: var(--radio);
+  background: none;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.botonInterno:hover {
+  color: var(--color-texto);
+  background: var(--color-superficie-suave);
 }

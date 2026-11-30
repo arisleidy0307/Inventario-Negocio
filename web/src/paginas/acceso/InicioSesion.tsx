@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Aviso } from '../../componentes/Aviso'
 import { Boton } from '../../componentes/Boton'
-import { Campo, Entrada } from '../../componentes/Campo'
+import { Campo, Entrada, EntradaContrasena } from '../../componentes/Campo'
 import { MarcoPublico } from '../../componentes/MarcoPublico'
 import formulario from '../../componentes/Formulario.module.css'
 import { useSesion } from '../../sesion/contexto'
@@ -42,7 +42,16 @@ export function InicioSesion() {
   const general = mensajeGeneral(['correo', 'contrasena'])
 
   return (
-    <MarcoPublico titulo="Iniciar sesión" pie={<EnlacesAcceso destinos={['registro', 'recuperar', 'reenviar']} />}>
+    <MarcoPublico
+      titulo="Iniciar sesión"
+      subtitulo="Entra con el correo y la contraseña de tu cuenta."
+      esquina={
+        <>
+          ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
+        </>
+      }
+      pie={<EnlacesAcceso destinos={['reenviar']} />}
+    >
       {avisoPrevio && !general && <Aviso tipo="info">{avisoPrevio}</Aviso>}
       {general && <Aviso tipo="error">{general}</Aviso>}
       <form className={formulario.formulario} onSubmit={alEnviar} noValidate>
@@ -58,10 +67,14 @@ export function InicioSesion() {
             autoFocus
           />
         </Campo>
-        <Campo id="contrasena" etiqueta="Contraseña" error={errorDe('contrasena')}>
-          <Entrada
+        <Campo
+          id="contrasena"
+          etiqueta="Contraseña"
+          error={errorDe('contrasena')}
+          accion={<Link to="/recuperar-contrasena">¿La olvidaste?</Link>}
+        >
+          <EntradaContrasena
             id="contrasena"
-            type="password"
             autoComplete="current-password"
             value={contrasena}
             onChange={(e) => setContrasena(e.target.value)}

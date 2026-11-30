@@ -1,45 +1,257 @@
-.fondo {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
+/* Dos columnas a pantalla completa en la PC; una sola en el teléfono. */
+.pantalla {
+  display: grid;
+  grid-template-columns: minmax(380px, 5fr) 7fr;
   min-height: 100vh;
-  padding: 10vh var(--espacio-4) var(--espacio-6);
   font-size: 15px;
 }
 
-.tarjeta {
+/* ---- Columna izquierda: qué es el sistema ---- */
+.presentacion {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-4);
-  width: 100%;
-  max-width: 400px;
-  padding: var(--espacio-6);
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-grande);
+  justify-content: space-between;
+  gap: var(--espacio-6);
+  padding: 40px 56px;
+  background: var(--color-menu-fondo);
+  color: var(--color-menu-texto);
 }
 
 .marca {
+  font-size: 18px;
   font-weight: 600;
-  color: var(--color-acento);
+  letter-spacing: 0.2px;
+  color: var(--color-sobre-acento);
+}
+
+/* Raya corta en el color de acento, la misma que marca la sección activa del menú */
+.marca::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  margin-right: var(--espacio-3);
+  vertical-align: -3px;
+  background: var(--color-acento-claro);
+}
+
+.contenidoPresentacion {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  max-width: 460px;
+}
+
+.bloqueLema {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.lema {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+  color: var(--color-sobre-acento);
+}
+
+.descripcion {
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+/* ---- El ciclo de la orden, como la línea de tiempo del detalle ---- */
+.ciclo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ciclo li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 22px;
+}
+
+.ciclo li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 18px;
+  right: calc(-1 * var(--espacio-4) + 4px);
+  height: 2px;
+  background: var(--color-menu-separador);
+}
+
+.punto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-acento-claro);
+  border-radius: 50%;
+}
+
+.ciclo li:last-child .punto {
+  background: var(--color-acento-claro);
+}
+
+.estado {
+  font-weight: 600;
+  color: var(--color-sobre-acento);
+}
+
+.detalleEstado {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---- Las áreas del sistema, separadas con líneas finas ---- */
+.areas {
+  margin: 0;
+  border-top: 1px solid var(--color-menu-separador);
+}
+
+.areas > div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) 0;
+  border-bottom: 1px solid var(--color-menu-separador);
+}
+
+.areas dt {
+  font-weight: 600;
+  color: var(--color-sobre-acento);
+}
+
+.areas dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.creditos {
+  font-size: var(--texto-pequeno);
+  color: var(--color-menu-grupo);
+}
+
+/* ---- Columna derecha: el formulario ---- */
+.zonaFormulario {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px var(--espacio-5) var(--espacio-6);
+  background: var(--color-superficie);
+}
+
+.esquina {
+  position: absolute;
+  top: 40px;
+  right: 56px;
+  color: var(--color-texto-secundario);
+}
+
+.columnaFormulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  width: 100%;
+  max-width: 400px;
+}
+
+.marcaMovil {
+  display: none;
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
 }
 
 .titulo {
-  margin-top: calc(-1 * var(--espacio-2));
-  font-size: 20px;
+  font-size: 26px;
+  letter-spacing: -0.2px;
+}
+
+.subtitulo {
+  color: var(--color-texto-secundario);
+}
+
+/* Controles un poco más altos que dentro de la aplicación: es la primera pantalla y se usa con calma */
+.columnaFormulario :global(input:not([type='checkbox']):not([type='file'])),
+.columnaFormulario :global(select) {
+  height: 42px;
+}
+
+.columnaFormulario :global(button[type='submit']) {
+  height: 42px;
+  font-size: 15px;
 }
 
 .pie {
   display: flex;
-  flex-direction: column;
-  gap: var(--espacio-2);
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-5);
   padding-top: var(--espacio-4);
   border-top: 1px solid var(--color-borde);
   font-size: var(--texto-base);
 }
 
-@media (max-width: 480px) {
-  .tarjeta {
+@media (max-width: 1100px) {
+  .presentacion {
+    padding: var(--espacio-6) 40px;
+  }
+
+  .areas > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pantalla {
+    grid-template-columns: 1fr;
+  }
+
+  .presentacion {
+    display: none;
+  }
+
+  .zonaFormulario {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--espacio-4);
     padding: var(--espacio-5) var(--espacio-4);
+    background: var(--color-fondo);
+  }
+
+  .esquina {
+    position: static;
+    order: 2;
+    text-align: center;
+  }
+
+  .columnaFormulario {
+    max-width: none;
+    padding: var(--espacio-5);
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-grande);
+  }
+
+  .marcaMovil {
+    display: block;
+    font-weight: 600;
+    color: var(--color-acento);
   }
 }

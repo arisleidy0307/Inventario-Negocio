@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { registrar } from '../../api/auth'
 import { Aviso } from '../../componentes/Aviso'
 import { Boton } from '../../componentes/Boton'
@@ -40,7 +41,14 @@ export function Registro() {
 
   const general = mensajeGeneral(['nombre', 'correo', 'contrasena'])
   return (
-    <MarcoPublico titulo="Crear cuenta" pie={<EnlacesAcceso destinos={['inicio']} />}>
+    <MarcoPublico
+      titulo="Crear cuenta"
+      subtitulo="Las cuentas nuevas son de rol Estándar y se activan con el enlace que llega por correo."
+      esquina={
+        <>
+          ¿Ya tienes cuenta? <Link to="/iniciar-sesion">Iniciar sesión</Link>
+        </>
+      }>
       {general && <Aviso tipo="error">{general}</Aviso>}
       <form className={formulario.formulario} onSubmit={alEnviar} noValidate>
         <Campo id="nombre" etiqueta="Nombre" error={errorDe('nombre')}>

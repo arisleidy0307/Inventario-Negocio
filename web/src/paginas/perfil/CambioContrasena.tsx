@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { cambiarContrasena } from '../../api/auth'
 import { Aviso } from '../../componentes/Aviso'
 import { Boton } from '../../componentes/Boton'
-import { Campo, Entrada } from '../../componentes/Campo'
+import { Campo, EntradaContrasena } from '../../componentes/Campo'
 import { CamposContrasenaNueva } from '../../componentes/CamposContrasenaNueva'
 import formulario from '../../componentes/Formulario.module.css'
 import { Recuadro } from '../../componentes/Recuadro'
@@ -35,9 +35,8 @@ export function CambioContrasena() {
       <form className={formulario.formulario} onSubmit={alEnviar} noValidate>
         {general && <Aviso tipo="error">{general}</Aviso>}
         <Campo id="contrasena-actual" etiqueta="Contraseña actual" error={errorDe('contrasenaActual')}>
-          <Entrada
+          <EntradaContrasena
             id="contrasena-actual"
-            type="password"
             autoComplete="current-password"
             value={actual}
             onChange={(e) => setActual(e.target.value)}
