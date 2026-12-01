@@ -1188,7 +1188,7 @@ de `.github/PULL_REQUEST_TEMPLATE.md` (Qué cambia, Por qué, Cómo probarlo, Qu
 Entregas: etiquetas **`practica-1`** (Práctica 1), **`asignacion-2`** (Asignación 2) y **`practica-2`** con
 `practica-2-defecto-1` a `practica-2-defecto-6` (Práctica 2), y **`practica-3`** con
 `practica-3-defecto-1` a `practica-3-defecto-4` (Práctica 3), **`practica-4`** (Práctica 4), **`practica-5`**
-(Práctica 5), **`asignacion-3`** (Asignación 3), **`asignacion-4`** (Asignación 4) y **`proyecto-final`** (Proyecto
+(Práctica 5), **`asignacion-3`** (Asignación 3), **`asignacion-4`** (Asignación 4) y **`Proyecto-Final`** (Proyecto
 final).
 Bitácoras con el agente: `docs/bitacora-asignacion-1.md`, `docs/bitacora-asignacion-2.md`, `docs/bitacora-asignacion-3.md`,
 `docs/bitacora-asignacion-4.md` y `docs/bitacora-proyecto-final.md`.
